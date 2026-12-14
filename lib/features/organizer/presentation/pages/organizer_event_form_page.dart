@@ -1,5 +1,7 @@
+import 'package:eventhub_app/features/sync/account.dart';
 import 'package:eventhub_app/core/theme/app_colors.dart';
 import 'package:eventhub_app/core/theme/app_spacing.dart';
+import 'package:eventhub_app/core/widgets/app_empty_state.dart';
 import 'package:eventhub_app/features/discovery/data/mock/sample_events.dart';
 import 'package:eventhub_app/features/discovery/domain/entities/event.dart';
 import 'package:eventhub_app/features/discovery/presentation/providers/event_providers.dart';
@@ -16,29 +18,45 @@ class OrganizerEventFormPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (eventId == null) return const _OrganizerEventForm();
+    final id = eventId;
+    if (id == null) return const EventEditor();
     return ref
-        .watch(eventByIdProvider(eventId!))
+        .watch(eventByIdProvider(id))
         .when(
           loading: () =>
               const Scaffold(body: Center(child: CircularProgressIndicator())),
-          error: (error, stack) => const _FormNotFound(),
-          data: (event) => event == null || event.organizerId != demoOrganizerId
-              ? const _FormNotFound()
-              : _OrganizerEventForm(event: event),
+          error: (error, stack) => _EditStatePage(
+            icon: Icons.error_outline,
+            title: 'Chưa tải được sự kiện',
+            description: 'Không đọc được thông tin sự kiện.',
+            actionLabel: 'Thử lại',
+            onAction: () => ref.invalidate(eventByIdProvider(id)),
+          ),
+          data: (event) =>
+              event == null ||
+                  event.organizerId != ref.watch(organizerIdProvider)
+              ? _EditStatePage(
+                  icon: Icons.event_busy_outlined,
+                  title: 'Không tìm thấy sự kiện',
+                  description: 'Chọn một sự kiện của bạn để chỉnh sửa.',
+                  actionLabel: 'Về bảng điều khiển',
+                  onAction: () => context.go('/organizer'),
+                )
+              : EventEditor(event: event),
         );
   }
 }
 
-class _OrganizerEventForm extends ConsumerStatefulWidget {
-  const _OrganizerEventForm({this.event});
+class EventEditor extends ConsumerStatefulWidget {
+  const EventEditor({this.event, this.service, this.onSaved, super.key});
   final Event? event;
+  final EventManagementService? service;
+  final VoidCallback? onSaved;
   @override
-  ConsumerState<_OrganizerEventForm> createState() =>
-      _OrganizerEventFormState();
+  ConsumerState<EventEditor> createState() => _EventEditorState();
 }
 
-class _OrganizerEventFormState extends ConsumerState<_OrganizerEventForm> {
+class _EventEditorState extends ConsumerState<EventEditor> {
   final _formKey = GlobalKey<FormState>();
   late final Map<String, TextEditingController> _controllers;
   late EventCategory _category;
@@ -129,13 +147,25 @@ class _OrganizerEventFormState extends ConsumerState<_OrganizerEventForm> {
   }
 
   Future<void> _save() async {
-    if (_saving || !_formKey.currentState!.validate()) return;
+    if (_saving) return;
+    final invalid = _formKey.currentState!.validateGranularly();
+    if (invalid.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !invalid.first.mounted) return;
+        Scrollable.ensureVisible(invalid.first.context, alignment: 0.2);
+      });
+      return;
+    }
+    final providers = ProviderScope.containerOf(context, listen: false);
+    final status = _status;
     setState(() {
       _saving = true;
       _saveError = null;
     });
     try {
-      final service = ref.read(eventManagementServiceProvider);
+      final service =
+          widget.service ??
+          ref.read<EventManagementService>(eventManagementServiceProvider);
       final repository = ref.read(eventRepositoryProvider);
       final event = widget.event;
       if (event == null) {
@@ -150,7 +180,7 @@ class _OrganizerEventFormState extends ConsumerState<_OrganizerEventForm> {
           startsAt: _startsAt,
           endsAt: _endsAt,
           bannerAssetPath: _bannerPath,
-          status: _status,
+          status: status,
           ticketName: _controllers['ticketName']!.text,
           priceVnd: int.parse(_controllers['price']!.text.trim()),
           capacity: int.parse(_controllers['capacity']!.text.trim()),
@@ -172,16 +202,20 @@ class _OrganizerEventFormState extends ConsumerState<_OrganizerEventForm> {
           endsAt: _endsAt,
           bannerAssetPath: _bannerPath,
           isFeatured: event.isFeatured,
-          status: _status,
+          status: status,
           ticketTypes: event.ticketTypes,
         );
         await service.updateEvent(original: event, edited: edited);
       }
-      ref.invalidate(allEventsProvider);
-      ref.invalidate(organizerEventsProvider);
-      ref.invalidate(publishedEventsProvider);
-      if (event != null) ref.invalidate(eventByIdProvider(event.id));
+      providers.invalidate(allEventsProvider);
+      providers.invalidate(organizerEventsProvider);
+      providers.invalidate(publishedEventsProvider);
+      if (event != null) providers.invalidate(eventByIdProvider(event.id));
       if (!mounted) return;
+      if (widget.onSaved != null) {
+        widget.onSaved!();
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -189,13 +223,13 @@ class _OrganizerEventFormState extends ConsumerState<_OrganizerEventForm> {
           ),
         ),
       );
-      context.go(
-        _status == EventStatus.published ? '/discovery' : '/organizer',
-      );
+      context.go(status == EventStatus.published ? '/discovery' : '/organizer');
     } catch (error) {
       if (mounted) {
         setState(
-          () => _saveError = error.toString().replaceFirst('Exception: ', ''),
+          () => _saveError = error is EventManagementException
+              ? error.message
+              : 'Chưa lưu được sự kiện. Vui lòng thử lại.',
         );
       }
     } finally {
@@ -212,204 +246,226 @@ class _OrganizerEventFormState extends ConsumerState<_OrganizerEventForm> {
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.x4,
             AppSpacing.x2,
             AppSpacing.x4,
             AppSpacing.x8,
           ),
-          children: [
-            const _DemoNotice(),
-            const SizedBox(height: AppSpacing.x4),
-            Text(
-              'Thông tin sự kiện',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: AppSpacing.x2),
-            _field(
-              'title',
-              'Tên sự kiện',
-              validator: (value) => _required(value, 'tên sự kiện'),
-            ),
-            _field(
-              'summary',
-              'Mô tả ngắn',
-              validator: (value) => _required(value, 'mô tả ngắn'),
-            ),
-            _field(
-              'description',
-              'Nội dung chi tiết',
-              maxLines: 4,
-              validator: (value) => _required(value, 'nội dung sự kiện'),
-            ),
-            const SizedBox(height: AppSpacing.x2),
-            DropdownButtonFormField<EventCategory>(
-              key: const ValueKey('event-category'),
-              initialValue: _category,
-              decoration: const InputDecoration(labelText: 'Danh mục'),
-              items: EventCategory.values
-                  .map(
-                    (category) => DropdownMenuItem(
-                      value: category,
-                      child: Text(category.label),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (value) {
-                if (value != null) setState(() => _category = value);
-              },
-            ),
-            const SizedBox(height: AppSpacing.x2),
-            DropdownButtonFormField<String>(
-              key: const ValueKey('event-banner'),
-              initialValue:
-                  _imageChoices.any(
-                    (event) => event.bannerAssetPath == _bannerPath,
-                  )
-                  ? _bannerPath
-                  : _imageChoices.first.bannerAssetPath,
-              decoration: const InputDecoration(
-                labelText: 'Ảnh minh họa có sẵn',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (ref.watch(accountProvider) == null)
+                const _DemoNotice()
+              else
+                const Text(
+                  'Sự kiện đã xuất bản sẽ hiển thị trên mọi thiết bị.',
+                ),
+              const SizedBox(height: AppSpacing.x4),
+              Text(
+                'Thông tin sự kiện',
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-              items: _imageChoices
-                  .map(
-                    (event) => DropdownMenuItem(
-                      value: event.bannerAssetPath,
-                      child: Text(event.title, overflow: TextOverflow.ellipsis),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (value) => setState(() => _bannerPath = value),
-            ),
-            const SizedBox(height: AppSpacing.x4),
-            Text('Địa điểm', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: AppSpacing.x2),
-            _field(
-              'venue',
-              'Tên địa điểm',
-              validator: (value) => _required(value, 'địa điểm'),
-            ),
-            _field(
-              'address',
-              'Địa chỉ',
-              validator: (value) => _required(value, 'địa chỉ'),
-            ),
-            _field(
-              'city',
-              'Thành phố',
-              validator: (value) => _required(value, 'thành phố'),
-            ),
-            const SizedBox(height: AppSpacing.x4),
-            Text('Thời gian', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: AppSpacing.x2),
-            _dateButton(
-              'Bắt đầu',
-              _startsAt,
-              (value) => setState(() => _startsAt = value),
-            ),
-            _dateButton(
-              'Kết thúc',
-              _endsAt,
-              (value) => setState(() => _endsAt = value),
-            ),
-            if (!_startsAt.isBefore(_endsAt))
-              const Padding(
-                padding: EdgeInsets.only(top: AppSpacing.x1),
-                child: Text(
-                  'Thời gian kết thúc phải sau thời gian bắt đầu.',
-                  style: TextStyle(color: AppColors.error),
-                ),
-              ),
-            const SizedBox(height: AppSpacing.x4),
-            Text(
-              'Trạng thái xuất bản',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: AppSpacing.x2),
-            DropdownButtonFormField<EventStatus>(
-              key: const ValueKey('event-status'),
-              initialValue: _status == EventStatus.cancelled
-                  ? EventStatus.draft
-                  : _status,
-              decoration: const InputDecoration(labelText: 'Trạng thái'),
-              items: const [
-                DropdownMenuItem(
-                  value: EventStatus.draft,
-                  child: Text('Bản nháp'),
-                ),
-                DropdownMenuItem(
-                  value: EventStatus.published,
-                  child: Text('Đã xuất bản'),
-                ),
-              ],
-              onChanged: (value) {
-                if (value != null) setState(() => _status = value);
-              },
-            ),
-            if (_status == EventStatus.published)
-              const Padding(
-                padding: EdgeInsets.only(top: AppSpacing.x2),
-                child: Text(
-                  'Sự kiện đã xuất bản cần có ngày bắt đầu trong tương lai.',
-                ),
-              ),
-            const SizedBox(height: AppSpacing.x4),
-            Text('Vé cơ bản', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: AppSpacing.x2),
-            if (event == null) ...[
+              const SizedBox(height: AppSpacing.x2),
               _field(
-                'ticketName',
-                'Tên loại vé',
-                validator: (value) => _required(value, 'tên loại vé'),
+                'title',
+                'Tên sự kiện',
+                validator: (value) => _required(value, 'tên sự kiện'),
               ),
               _field(
-                'price',
-                'Giá vé (VND)',
-                keyboardType: TextInputType.number,
-                validator: _nonNegativePrice,
+                'summary',
+                'Mô tả ngắn',
+                validator: (value) => _required(value, 'mô tả ngắn'),
               ),
               _field(
-                'capacity',
-                'Sức chứa',
-                keyboardType: TextInputType.number,
-                validator: _capacity,
+                'description',
+                'Nội dung chi tiết',
+                maxLines: 4,
+                validator: (value) => _required(value, 'nội dung sự kiện'),
               ),
-            ] else
-              const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(AppSpacing.x3),
+              const SizedBox(height: AppSpacing.x2),
+              DropdownButtonFormField<EventCategory>(
+                key: const ValueKey('event-category'),
+                isExpanded: true,
+                initialValue: _category,
+                decoration: const InputDecoration(labelText: 'Danh mục'),
+                items: EventCategory.values
+                    .map(
+                      (category) => DropdownMenuItem(
+                        value: category,
+                        child: Text(category.label),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) {
+                  if (value != null) setState(() => _category = value);
+                },
+              ),
+              const SizedBox(height: AppSpacing.x2),
+              DropdownButtonFormField<String>(
+                key: const ValueKey('event-banner'),
+                isExpanded: true,
+                initialValue:
+                    _imageChoices.any(
+                      (event) => event.bannerAssetPath == _bannerPath,
+                    )
+                    ? _bannerPath
+                    : _imageChoices.first.bannerAssetPath,
+                decoration: const InputDecoration(
+                  labelText: 'Ảnh minh họa có sẵn',
+                ),
+                items: _imageChoices
+                    .map(
+                      (event) => DropdownMenuItem(
+                        value: event.bannerAssetPath,
+                        child: Text(
+                          event.title,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) => setState(() => _bannerPath = value),
+              ),
+              const SizedBox(height: AppSpacing.x4),
+              Text('Địa điểm', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: AppSpacing.x2),
+              _field(
+                'venue',
+                'Tên địa điểm',
+                validator: (value) => _required(value, 'địa điểm'),
+              ),
+              _field(
+                'address',
+                'Địa chỉ',
+                validator: (value) => _required(value, 'địa chỉ'),
+              ),
+              _field(
+                'city',
+                'Thành phố',
+                validator: (value) => _required(value, 'thành phố'),
+              ),
+              const SizedBox(height: AppSpacing.x4),
+              Text('Thời gian', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: AppSpacing.x2),
+              _dateButton(
+                'Bắt đầu',
+                _startsAt,
+                (value) => setState(() => _startsAt = value),
+              ),
+              _dateButton(
+                'Kết thúc',
+                _endsAt,
+                (value) => setState(() => _endsAt = value),
+              ),
+              if (!_startsAt.isBefore(_endsAt))
+                const Padding(
+                  padding: EdgeInsets.only(top: AppSpacing.x1),
                   child: Text(
-                    'Loại vé hiện tại được giữ nguyên. Thay đổi loại vé nằm ngoài phạm vi DEMO-06.',
+                    'Thời gian kết thúc phải sau thời gian bắt đầu.',
+                    style: TextStyle(color: AppColors.error),
                   ),
                 ),
+              const SizedBox(height: AppSpacing.x4),
+              Text(
+                'Trạng thái xuất bản',
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-            if (_saveError != null) ...[
-              const SizedBox(height: AppSpacing.x3),
-              Text(_saveError!, style: const TextStyle(color: AppColors.error)),
+              const SizedBox(height: AppSpacing.x2),
+              DropdownButtonFormField<EventStatus>(
+                key: const ValueKey('event-status'),
+                isExpanded: true,
+                initialValue: _status == EventStatus.cancelled
+                    ? EventStatus.draft
+                    : _status,
+                decoration: const InputDecoration(labelText: 'Trạng thái'),
+                items: const [
+                  DropdownMenuItem(
+                    value: EventStatus.draft,
+                    child: Text('Bản nháp'),
+                  ),
+                  DropdownMenuItem(
+                    value: EventStatus.published,
+                    child: Text('Đã xuất bản'),
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value != null) setState(() => _status = value);
+                },
+              ),
+              if (_status == EventStatus.published)
+                const Padding(
+                  padding: EdgeInsets.only(top: AppSpacing.x2),
+                  child: Text(
+                    'Sự kiện đã xuất bản cần có ngày bắt đầu trong tương lai.',
+                  ),
+                ),
+              const SizedBox(height: AppSpacing.x4),
+              Text('Vé cơ bản', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: AppSpacing.x2),
+              if (event == null) ...[
+                _field(
+                  'ticketName',
+                  'Tên loại vé',
+                  validator: (value) => _required(value, 'tên loại vé'),
+                ),
+                _field(
+                  'price',
+                  'Giá vé (VND)',
+                  keyboardType: TextInputType.number,
+                  validator: _nonNegativePrice,
+                ),
+                _field(
+                  'capacity',
+                  'Sức chứa',
+                  keyboardType: TextInputType.number,
+                  validator: _capacity,
+                ),
+              ] else
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(AppSpacing.x3),
+                    child: Text(
+                      'Bạn có thể chỉnh sửa thông tin sự kiện. Loại vé hiện tại được giữ nguyên.',
+                    ),
+                  ),
+                ),
+              if (_saveError != null) ...[
+                const SizedBox(height: AppSpacing.x3),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _saveError!,
+                    style: const TextStyle(color: AppColors.error),
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.x5),
+              FilledButton.icon(
+                key: const ValueKey('save-event'),
+                onPressed: _saving || !_startsAt.isBefore(_endsAt)
+                    ? null
+                    : _save,
+                icon: _saving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save_outlined),
+                label: Text(
+                  _saving
+                      ? 'Đang lưu...'
+                      : event != null
+                      ? 'Lưu thay đổi'
+                      : _status == EventStatus.published
+                      ? 'Lưu và xuất bản'
+                      : 'Lưu bản nháp',
+                ),
+              ),
             ],
-            const SizedBox(height: AppSpacing.x5),
-            FilledButton.icon(
-              key: const ValueKey('save-event'),
-              onPressed: _saving ? null : _save,
-              icon: _saving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.save_outlined),
-              label: Text(
-                _saving
-                    ? 'Đang lưu...'
-                    : event != null
-                    ? 'Lưu thay đổi'
-                    : _status == EventStatus.published
-                    ? 'Lưu và xuất bản'
-                    : 'Lưu bản nháp',
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -443,7 +499,7 @@ class _OrganizerEventFormState extends ConsumerState<_OrganizerEventForm> {
       key: ValueKey('date-$label'),
       onPressed: () async {
         final result = await _pickDateTime(value);
-        if (result != null) onSelected(result);
+        if (result != null && mounted) onSelected(result);
       },
       icon: const Icon(Icons.calendar_month_outlined),
       label: Align(
@@ -468,30 +524,33 @@ class _DemoNotice extends StatelessWidget {
   );
 }
 
-class _FormNotFound extends StatelessWidget {
-  const _FormNotFound();
+class _EditStatePage extends StatelessWidget {
+  const _EditStatePage({
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+  final String actionLabel;
+  final VoidCallback onAction;
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Chỉnh sửa sự kiện')),
     body: Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.x5),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.event_busy_outlined,
-              size: 56,
-              color: AppColors.secondaryText,
-            ),
-            const SizedBox(height: AppSpacing.x3),
-            const Text('Không tìm thấy sự kiện có thể chỉnh sửa.'),
-            const SizedBox(height: AppSpacing.x3),
-            TextButton(
-              onPressed: () => context.go('/organizer'),
-              child: const Text('Về bảng điều khiển'),
-            ),
-          ],
+        child: AppEmptyState(
+          icon: icon,
+          title: title,
+          description: description,
+          actionLabel: actionLabel,
+          onAction: onAction,
         ),
       ),
     ),

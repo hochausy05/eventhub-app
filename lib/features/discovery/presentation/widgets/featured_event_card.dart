@@ -56,21 +56,25 @@ class FeaturedEventCard extends StatelessWidget {
               Positioned(
                 top: AppSpacing.x3,
                 left: AppSpacing.x3,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppColors.surface.withValues(alpha: 0.94),
-                    borderRadius: BorderRadius.circular(AppRadii.button),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.x2,
-                      vertical: AppSpacing.x1,
+                right: AppSpacing.x3,
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.surface.withValues(alpha: 0.94),
+                      borderRadius: BorderRadius.circular(AppRadii.button),
                     ),
-                    child: Text(
-                      event.category.label,
-                      style: textTheme.labelMedium?.copyWith(
-                        color: AppColors.deepIndigo,
-                        fontWeight: FontWeight.w700,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.x2,
+                        vertical: AppSpacing.x1,
+                      ),
+                      child: Text(
+                        event.category.label,
+                        style: textTheme.labelMedium?.copyWith(
+                          color: AppColors.deepIndigo,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="description" content="Quản lý sự kiện và vé mô phỏng của EventHub trên trình duyệt.">
+  <title>EventHub · Quản trị</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <style>
+    body { margin: 0; background: #f7f8fc; }
+    #loading { position: fixed; inset: 0; display: grid; place-content: center;
+      font: 600 18px system-ui, sans-serif; color: #4f46e5; }
+  </style>
+</head>
+<body>
+  <div id="loading" role="status">Đang mở EventHub…</div>
+  <script>
+    window.addEventListener('flutter-first-frame', () => document.getElementById('loading')?.remove());
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

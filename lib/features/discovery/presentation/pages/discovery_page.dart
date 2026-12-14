@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:eventhub_app/core/providers/current_time_provider.dart';
 import 'package:eventhub_app/core/theme/app_spacing.dart';
 import 'package:eventhub_app/core/widgets/app_category_chip.dart';
 import 'package:eventhub_app/core/widgets/app_empty_state.dart';
@@ -8,6 +11,7 @@ import 'package:eventhub_app/features/discovery/domain/entities/event.dart';
 import 'package:eventhub_app/features/discovery/presentation/providers/event_providers.dart';
 import 'package:eventhub_app/features/discovery/presentation/utils/discovery_filters.dart';
 import 'package:eventhub_app/features/discovery/presentation/widgets/featured_event_card.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -45,6 +49,7 @@ class _DiscoveryPageState extends ConsumerState<DiscoveryPage> {
     return SafeArea(
       child: SingleChildScrollView(
         key: const PageStorageKey('discovery-scroll'),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.x5,
           AppSpacing.x3,
@@ -54,17 +59,14 @@ class _DiscoveryPageState extends ConsumerState<DiscoveryPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const AppSectionHeader(
-              title: 'Khám phá sự kiện',
-              subtitle: 'Tìm cảm hứng cho trải nghiệm tiếp theo của bạn.',
-            ),
+            const AppSectionHeader(title: 'Khám phá sự kiện'),
             const SizedBox(height: AppSpacing.x4),
             AppTextField(
               key: const ValueKey('discovery-search-field'),
               controller: _searchController,
               leadingIcon: Icons.search,
               label: 'Tìm kiếm sự kiện',
-              hint: 'Tên, danh mục, thành phố...',
+              hint: 'Tên, danh mục hoặc thành phố',
               textInputAction: TextInputAction.search,
               onChanged: (value) => setState(() => _query = value),
               trailingIcon: _query.trim().isEmpty
@@ -80,6 +82,7 @@ class _DiscoveryPageState extends ConsumerState<DiscoveryPage> {
             ),
             const SizedBox(height: AppSpacing.x5),
             eventsAsync.when(
+              skipLoadingOnRefresh: false,
               loading: () => const _LoadingEvents(),
               error: (error, stackTrace) => _EventLoadError(
                 onRetry: () => ref.invalidate(publishedEventsProvider),
@@ -93,15 +96,42 @@ class _DiscoveryPageState extends ConsumerState<DiscoveryPage> {
   }
 
   Widget _buildEventContent(BuildContext context, List<Event> events) {
-    final categories = events.map((event) => event.category).toSet().toList()
-      ..sort((a, b) => a.label.compareTo(b.label));
+    if (events.isEmpty) {
+      return const Center(
+        child: AppEmptyState(
+          icon: Icons.event_outlined,
+          title: 'Chưa có sự kiện được công bố',
+          description: 'Sự kiện đã công bố sẽ hiển thị tại đây.',
+        ),
+      );
+    }
+
+    final upcomingEvents = getUpcomingEvents(
+      events,
+      now: ref.watch(currentTimeProvider)(),
+    );
+    if (upcomingEvents.isEmpty) {
+      return const Center(
+        child: AppEmptyState(
+          icon: Icons.event_busy_outlined,
+          title: 'Chưa có sự kiện sắp diễn ra',
+          description: 'Các sự kiện đã công bố đều đã đến giờ bắt đầu.',
+        ),
+      );
+    }
+
+    final categories =
+        upcomingEvents.map((event) => event.category).toSet().toList()
+          ..sort((a, b) => a.label.compareTo(b.label));
     final filteredEvents = filterEvents(
-      events: events,
+      events: upcomingEvents,
       query: _query,
       category: _selectedCategory,
     );
-    final featuredEvents = getFeaturedEvents(filteredEvents);
-    final upcomingEvents = getUpcomingEvents(filteredEvents);
+    final featuredEvents = getFeaturedEvents(
+      filteredEvents,
+      limit: kIsWeb ? filteredEvents.length : 3,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,88 +142,82 @@ class _DiscoveryPageState extends ConsumerState<DiscoveryPage> {
           _buildNoSearchResults()
         else ...[
           if (featuredEvents.isNotEmpty) ...[
-            const AppSectionHeader(
-              title: 'Sự kiện nổi bật',
-              subtitle: 'Những trải nghiệm đáng chú ý dành cho bạn.',
-            ),
+            const AppSectionHeader(title: 'Sự kiện nổi bật'),
             const SizedBox(height: AppSpacing.x3),
-            SizedBox(
-              height: 230,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: featuredEvents.length,
-                separatorBuilder: (context, index) =>
-                    const SizedBox(width: AppSpacing.x3),
-                itemBuilder: (context, index) {
-                  final event = featuredEvents[index];
-                  return FeaturedEventCard(
-                    event: event,
-                    onTap: () => context.push('/events/${event.id}'),
-                  );
-                },
-              ),
-            ),
+            _buildFeaturedEvents(featuredEvents),
             const SizedBox(height: AppSpacing.x6),
           ],
-          const AppSectionHeader(
-            title: 'Sự kiện sắp diễn ra',
-            subtitle: 'Các sự kiện được sắp xếp theo thời gian bắt đầu.',
-          ),
+          const AppSectionHeader(title: 'Sự kiện sắp diễn ra'),
           const SizedBox(height: AppSpacing.x3),
-          if (upcomingEvents.isEmpty)
-            const AppEmptyState(
-              icon: Icons.event_busy_outlined,
-              title: 'Chưa có sự kiện sắp diễn ra',
-              description:
-                  'Các sự kiện phù hợp hiện không còn trong thời gian sắp tới.',
-            )
-          else
-            ...upcomingEvents.map(
-              (event) => Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.x3),
-                child: AppEventCard(
-                  title: event.title,
-                  dateTimeLabel: formatEventDateTime(event.startsAt),
-                  locationLabel: '${event.venueName}, ${event.city}',
-                  priceLabel: _startingPrice(event),
-                  categoryLabel: event.category.label,
-                  image: event.bannerAssetPath == null
-                      ? null
-                      : AssetImage(event.bannerAssetPath!),
-                  onTap: () => context.push('/events/${event.id}'),
-                ),
+          ...filteredEvents.map(
+            (event) => Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.x3),
+              child: AppEventCard(
+                title: event.title,
+                dateTimeLabel: formatEventDateTime(event.startsAt),
+                locationLabel: '${event.venueName}, ${event.city}',
+                priceLabel: _startingPrice(event),
+                categoryLabel: event.category.label,
+                image: event.bannerAssetPath == null
+                    ? null
+                    : AssetImage(event.bannerAssetPath!),
+                onTap: () => context.push('/events/${event.id}'),
               ),
             ),
+          ),
         ],
       ],
     );
   }
 
-  Widget _buildCategoryFilters(List<EventCategory> categories) {
-    return SizedBox(
-      height: 42,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: categories.length + 1,
-        separatorBuilder: (context, index) =>
-            const SizedBox(width: AppSpacing.x2),
-        itemBuilder: (context, index) {
-          if (index == 0) {
-            return AppCategoryChip(
-              label: 'Tất cả',
-              selected: _selectedCategory == null,
-              onSelected: (_) => setState(() => _selectedCategory = null),
-            );
-          }
+  Widget _buildFeaturedEvents(List<Event> events) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = math.min(304.0, constraints.maxWidth * 0.92);
+        final textGrowth = MediaQuery.textScalerOf(context).scale(20) - 20;
+        return SizedBox(
+          height: 230 + math.max(0.0, textGrowth) * 4,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: events.length,
+            separatorBuilder: (context, index) =>
+                const SizedBox(width: AppSpacing.x3),
+            itemBuilder: (context, index) {
+              final event = events[index];
+              return SizedBox(
+                width: width,
+                child: FeaturedEventCard(
+                  event: event,
+                  onTap: () => context.push('/events/${event.id}'),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
 
-          final category = categories[index - 1];
-          return AppCategoryChip(
-            label: category.label,
-            selected: _selectedCategory == category,
-            onSelected: (selected) =>
-                setState(() => _selectedCategory = selected ? category : null),
-          );
-        },
+  Widget _buildCategoryFilters(List<EventCategory> categories) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        spacing: AppSpacing.x2,
+        children: [
+          AppCategoryChip(
+            label: 'Tất cả',
+            selected: _selectedCategory == null,
+            onSelected: (_) => setState(() => _selectedCategory = null),
+          ),
+          for (final category in categories)
+            AppCategoryChip(
+              label: category.label,
+              selected: _selectedCategory == category,
+              onSelected: (selected) => setState(
+                () => _selectedCategory = selected ? category : null,
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -202,7 +226,7 @@ class _DiscoveryPageState extends ConsumerState<DiscoveryPage> {
     return AppEmptyState(
       icon: Icons.search_off,
       title: 'Không tìm thấy sự kiện',
-      description: 'Thử từ khóa khác hoặc xóa bộ lọc để xem thêm sự kiện.',
+      description: 'Thử từ khóa khác hoặc xóa bộ lọc để xem sự kiện sắp tới.',
       actionLabel: 'Xóa tìm kiếm và bộ lọc',
       onAction: _clearSearchAndFilters,
     );
@@ -222,7 +246,9 @@ class _LoadingEvents extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Padding(
       padding: EdgeInsets.symmetric(vertical: AppSpacing.x8),
-      child: Center(child: CircularProgressIndicator()),
+      child: Center(
+        child: CircularProgressIndicator(semanticsLabel: 'Đang tải sự kiện'),
+      ),
     );
   }
 }
@@ -235,7 +261,7 @@ class _EventLoadError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppEmptyState(
-      icon: Icons.cloud_off_outlined,
+      icon: Icons.error_outline,
       title: 'Chưa tải được sự kiện',
       description: 'Đã có lỗi khi đọc dữ liệu sự kiện mẫu.',
       actionLabel: 'Thử lại',

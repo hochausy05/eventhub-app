@@ -1,3 +1,5 @@
+import 'package:eventhub_app/features/sync/account.dart';
+import 'package:eventhub_app/features/admin/presentation/admin_page.dart';
 import 'package:eventhub_app/features/discovery/presentation/pages/discovery_page.dart';
 import 'package:eventhub_app/features/discovery/presentation/pages/event_details_page.dart';
 import 'package:eventhub_app/features/organizer/presentation/pages/organizer_page.dart';
@@ -13,9 +15,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-final appRouter = GoRouter(
-  initialLocation: '/discovery',
+final appRouter = createRouter();
+
+GoRouter createRouter({CloudAccount? account}) => GoRouter(
+  initialLocation: kIsWeb && (account?.isAdmin ?? true)
+      ? '/admin'
+      : '/discovery',
+  redirect: (context, state) {
+    if (account == null) return null;
+    final path = state.uri.path;
+    if ((path.startsWith('/admin') && !account.isAdmin) ||
+        (path.startsWith('/organizer') && !account.canOrganize)) {
+      return '/discovery';
+    }
+    return null;
+  },
   routes: [
+    if (kIsWeb) ...adminRoutes,
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {
         return _MainNavigationShell(navigationShell: navigationShell);
@@ -59,13 +75,33 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/checkout',
+      redirect: (context, state) {
+        final args = state.extra;
+        if (args is CheckoutArgs &&
+            args.ticketType.eventId == args.event.id &&
+            args.event.ticketTypes.any(
+              (ticket) => ticket.id == args.ticketType.id,
+            )) {
+          return null;
+        }
+        return '/discovery';
+      },
       builder: (context, state) =>
-          CheckoutPage(args: state.extra! as CheckoutArgs),
+          CheckoutPage(args: state.extra as CheckoutArgs),
     ),
     GoRoute(
       path: '/booking-confirmation/:bookingId',
+      redirect: (context, state) {
+        final args = state.extra;
+        if (args is ConfirmationArgs &&
+            args.booking.id == state.pathParameters['bookingId'] &&
+            args.booking.eventId == args.event.id) {
+          return null;
+        }
+        return '/tickets';
+      },
       builder: (context, state) =>
-          BookingConfirmationPage(args: state.extra! as ConfirmationArgs),
+          BookingConfirmationPage(args: state.extra as ConfirmationArgs),
     ),
     GoRoute(
       path: '/tickets/:ticketId',
@@ -92,34 +128,48 @@ class _MainNavigationShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final role = ref.watch(demoRoleProvider);
+    final account = ref.watch(accountProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('EventHub'),
         actions: [
-          PopupMenuButton<DemoRole>(
-            tooltip: role == DemoRole.attendee
-                ? 'Chế độ mô phỏng: Người tham dự'
-                : 'Chế độ mô phỏng: Ban tổ chức',
-            icon: Icon(
-              role == DemoRole.attendee
-                  ? Icons.person_outline
-                  : Icons.business_outlined,
+          if (kIsWeb && (account?.isAdmin ?? true))
+            IconButton(
+              tooltip: 'Về trang quản trị',
+              onPressed: () => context.go('/admin'),
+              icon: const Icon(Icons.dashboard_outlined),
             ),
-            onSelected: (selected) {
-              ref.read(demoRoleProvider.notifier).select(selected);
-              navigationShell.goBranch(selected == DemoRole.attendee ? 0 : 2);
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(
-                value: DemoRole.attendee,
-                child: Text('Người tham dự · Demo'),
+          if (account != null)
+            IconButton(
+              tooltip: 'Đăng xuất',
+              onPressed: account.signOut,
+              icon: const Icon(Icons.logout_rounded),
+            )
+          else
+            PopupMenuButton<DemoRole>(
+              tooltip: role == DemoRole.attendee
+                  ? 'Chế độ mô phỏng: Người tham dự'
+                  : 'Chế độ mô phỏng: Ban tổ chức',
+              icon: Icon(
+                role == DemoRole.attendee
+                    ? Icons.person_outline
+                    : Icons.business_outlined,
               ),
-              PopupMenuItem(
-                value: DemoRole.organizer,
-                child: Text('Ban tổ chức · Demo'),
-              ),
-            ],
-          ),
+              onSelected: (selected) {
+                ref.read(demoRoleProvider.notifier).select(selected);
+                navigationShell.goBranch(selected == DemoRole.attendee ? 0 : 2);
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: DemoRole.attendee,
+                  child: Text('Người tham dự · Demo'),
+                ),
+                PopupMenuItem(
+                  value: DemoRole.organizer,
+                  child: Text('Ban tổ chức · Demo'),
+                ),
+              ],
+            ),
           if (kDebugMode)
             IconButton(
               tooltip: 'Xem bộ giao diện',
@@ -137,22 +187,23 @@ class _MainNavigationShell extends ConsumerWidget {
             index,
             initialLocation: index == navigationShell.currentIndex,
           ),
-          destinations: const [
-            NavigationDestination(
+          destinations: [
+            const NavigationDestination(
               icon: Icon(Icons.explore_outlined),
               selectedIcon: Icon(Icons.explore),
               label: 'Khám phá',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               icon: Icon(Icons.confirmation_num_outlined),
               selectedIcon: Icon(Icons.confirmation_num),
               label: 'Vé của tôi',
             ),
-            NavigationDestination(
-              icon: Icon(Icons.event_available_outlined),
-              selectedIcon: Icon(Icons.event_available),
-              label: 'Ban tổ chức',
-            ),
+            if (account?.canOrganize ?? true)
+              const NavigationDestination(
+                icon: Icon(Icons.event_available_outlined),
+                selectedIcon: Icon(Icons.event_available),
+                label: 'Ban tổ chức',
+              ),
           ],
         ),
       ),

@@ -7,9 +7,10 @@ Keep it short; detailed constraints live in `RULES.md`.
 
 - **Product:** EventHub, a cross-platform event discovery, ticket-booking, and QR check-in app.
 - **Course:** Cross-Platform Mobile App Development; team of 1–2.
-- **Stack:** Flutter/Dart, Material 3, Riverpod, go_router. Supabase and Gemini are planned for the full version.
+- **Stack:** Flutter/Dart, Material 3, Riverpod, go_router. Supabase Auth, Postgres and Realtime for SYNC-01. Gemini remains planned.
 - **Current goal:** A reviewable **Demo v0.1** with polished UI and clearly labeled simulated workflows, followed by a production-oriented implementation after lecturer feedback.
 - **Primary demo target:** Android. iOS project structure exists, but iOS execution has not been verified.
+- **Web companion:** `lib/features/sync/` connects Android and the panel in `lib/features/admin/` to one Supabase project. See `docs/supabase.md` for configuration, role assignment and SQL checks. Use `--dart-define=EVENTHUB_LOCAL=true` for the original isolated demo.
 
 ## Read these files before changing code
 
@@ -17,9 +18,10 @@ Keep it short; detailed constraints live in `RULES.md`.
 2. `TASK.md` — task IDs, priorities, and checkbox status.
 3. `PLAN.md` — scope, stages, dependencies, and acceptance goals.
 4. `CHANGELOG.md` — completed work and verification history (in Vietnamese).
-5. `README.md` — environment setup and run instructions.
-6. `docs/demo_scope.md` — existing demo scope, if present.
-7. `docs/EventHub.docx` — original long-form product specification **if copied into the repo**; it is not required for every task.
+5. `README.md` and `docs/supabase.md` — build settings, access and hosted database setup.
+6. `docs/demo_scope.md` and `docs/demo_script.md` — demo scope and lecturer walkthrough.
+7. `specs/` — Spec Kit feature specifications, plans, and validation steps.
+8. `docs/EventHub.docx` — original long-form product specification **if copied into the repo**; it is not required for every task.
 
 ## Source of truth
 
@@ -37,7 +39,7 @@ Keep it short; detailed constraints live in `RULES.md`.
 - `flutter analyze`, `flutter test`, Android x64 debug build, and Pixel 7 emulator run were reported successful.
 - Some Android SDK licenses remain pending; Chrome/Visual Studio are not needed for the current Android demo.
 - This baseline is **user-reported**, not an independent audit of the repository.
-- **Next task:** `DEMO-02` (visual direction and UI design system). Do not start it until instructed.
+- Consult `TASK.md` for the current task status.
 
 ## Working agreement
 

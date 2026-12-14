@@ -22,7 +22,7 @@ void main() {
     expect(find.text('EventHub'), findsOneWidget);
     expect(find.text('Khám phá sự kiện'), findsOneWidget);
     expect(
-      find.text('Tìm cảm hứng cho trải nghiệm tiếp theo của bạn.'),
+      find.byKey(const ValueKey('discovery-search-field')),
       findsOneWidget,
     );
 

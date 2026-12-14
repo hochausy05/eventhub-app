@@ -10,10 +10,18 @@ Checkboxes reflect **verified implementation**, not intentions. Execute one assi
 - [x] **DEMO-04** — Discovery list, basic search/filter, event details, and navigation.
 - [x] **DEMO-05** — Simulated one-type booking (1–4 tickets), ticket wallet, and QR preview.
 - [x] **DEMO-06** — Demo role switch, organizer event list, create/edit form, sample metrics.
-- [ ] **DEMO-07** — UI polish, empty/error states, responsiveness, and flow review.
-- [ ] **DEMO-08** — Analyze/test, Android APK, documentation, and 3–4-minute demo script.
+- [x] **DEMO-07** — UI polish, empty/error states, responsiveness, and flow review.
+- [x] **DEMO-08** — Analyze/test, Android APK, documentation, and 3–4-minute demo script.
 
 **Optional only if time remains:** scanner screen preview. Do not claim it performs authenticated check-in.
+
+## Web companion
+
+- [x] **ADMIN-01** — Local Flutter web admin panel, event publishing, sales dashboard, organizers and browser order lookup.
+
+## Shared Android and web data
+
+- [x] **SYNC-01** — Connect Android and web to the hosted EventHub project, sync events and simulated orders, verify database access and release builds. Admin assignment deferred by owner. See [setup and review](docs/supabase.md).
 
 ## Phase B — Full implementation (after lecturer feedback)
 

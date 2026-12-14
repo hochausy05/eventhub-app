@@ -15,6 +15,7 @@ void main() {
   late MemoryBookingRepository repository;
   late BookingService service;
   final event = sampleEvents.first;
+  final beforeEvent = event.startsAt.subtract(const Duration(days: 1));
   final paidType = sampleEvents.first.ticketTypes.first;
   final freeEvent = sampleEvents.firstWhere(
     (e) => e.id == 'evt-green-earth-community-run',
@@ -31,11 +32,21 @@ void main() {
   test('quantity limits and total use integer VND', () async {
     expect((180000 * 2), 360000);
     await expectLater(
-      service.book(event: event, ticketType: paidType, quantity: 0),
+      service.book(
+        event: event,
+        ticketType: paidType,
+        quantity: 0,
+        now: beforeEvent,
+      ),
       throwsA(isA<BookingException>()),
     );
     await expectLater(
-      service.book(event: event, ticketType: paidType, quantity: 5),
+      service.book(
+        event: event,
+        ticketType: paidType,
+        quantity: 5,
+        now: beforeEvent,
+      ),
       throwsA(isA<BookingException>()),
     );
   });
@@ -45,6 +56,7 @@ void main() {
       event: event,
       ticketType: paidType,
       quantity: 2,
+      now: beforeEvent,
     );
     expect(paid.totalVnd, paidType.priceVnd * 2);
     expect((await repository.getTicketsForBooking(paid.id)).length, 2);
@@ -52,6 +64,7 @@ void main() {
       event: freeEvent,
       ticketType: freeType,
       quantity: 1,
+      now: freeEvent.startsAt.subtract(const Duration(days: 1)),
     );
     expect(free.totalVnd, 0);
     expect(
@@ -65,6 +78,7 @@ void main() {
       event: event,
       ticketType: paidType,
       quantity: 4,
+      now: beforeEvent,
     );
     final tickets = await repository.getTicketsForBooking(booking.id);
     expect(tickets.map((t) => t.id).toSet().length, 4);
@@ -113,12 +127,14 @@ void main() {
         event: limitedEvent,
         ticketType: almostSoldOut,
         quantity: 1,
+        now: beforeEvent,
       );
       await expectLater(
         service.book(
           event: limitedEvent,
           ticketType: almostSoldOut,
           quantity: 1,
+          now: beforeEvent,
         ),
         throwsA(isA<BookingException>()),
       );
@@ -128,7 +144,12 @@ void main() {
   test('rejects foreign ticket type and past or unavailable events', () async {
     final foreign = sampleEvents[1].ticketTypes.first;
     await expectLater(
-      service.book(event: event, ticketType: foreign, quantity: 1),
+      service.book(
+        event: event,
+        ticketType: foreign,
+        quantity: 1,
+        now: beforeEvent,
+      ),
       throwsA(isA<BookingException>()),
     );
     await expectLater(
@@ -158,7 +179,12 @@ void main() {
       ticketTypes: event.ticketTypes,
     );
     await expectLater(
-      service.book(event: cancelled, ticketType: paidType, quantity: 1),
+      service.book(
+        event: cancelled,
+        ticketType: paidType,
+        quantity: 1,
+        now: beforeEvent,
+      ),
       throwsA(isA<BookingException>()),
     );
   });
@@ -204,6 +230,7 @@ class MemoryBookingRepository implements BookingRepository {
     required String ticketTypeId,
     required int quantity,
     required int unitPriceVnd,
+    String? requestId,
   }) async {
     final id = 'booking-${nextId++}';
     final booking = Booking(

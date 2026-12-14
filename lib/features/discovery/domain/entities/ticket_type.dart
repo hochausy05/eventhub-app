@@ -6,6 +6,7 @@ class TicketType {
     required this.priceVnd,
     required this.capacity,
     required this.soldQuantity,
+    this.reserved,
   }) {
     if (id.trim().isEmpty) {
       throw ArgumentError.value(id, 'id', 'Ticket type ID cannot be empty.');
@@ -50,6 +51,14 @@ class TicketType {
   final int capacity;
   final int soldQuantity;
 
-  int get availableQuantity => capacity - soldQuantity;
+  /// When present the server already counted every customer's confirmed order.
+  final int? reserved;
+
+  int get availableQuantity => capacity - soldQuantity - (reserved ?? 0);
+  int remainingAfter(int localTickets) =>
+      (availableQuantity - (reserved == null ? localTickets : 0)).clamp(
+        0,
+        capacity,
+      );
   bool get isFree => priceVnd == 0;
 }

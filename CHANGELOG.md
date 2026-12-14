@@ -2,6 +2,105 @@
 
 Ghi kết quả theo từng task, mới nhất ở trên. Chỉ đánh dấu hoàn thành khi có kết quả kiểm thử; nêu rõ phần chưa thực hiện và các giới hạn còn lại.
 
+## [SYNC-01] - 2026-12-14
+
+**Trạng thái:** Hoàn thành.
+
+### Hoàn thành
+
+- Tạo dự án EventHub trên gói miễn phí của Supabase tại khu vực châu Á – Thái Bình Dương. Áp dụng lược đồ và dữ liệu mẫu bằng SQL Editor. Kiểm tra có 8 sự kiện, 15 loại vé và chưa có tài khoản nhân sự nào.
+- Kết nối ứng dụng Android và trang quản trị web phiên bản `0.2.0+3` với cùng dự án. Bổ sung đăng ký, đăng nhập, đăng xuất, phân quyền theo tài khoản và tách dữ liệu từng phiên. Chế độ cục bộ dùng riêng cờ `EVENTHUB_LOCAL=true`.
+- Đọc dữ liệu theo chính sách bảo mật cấp hàng. Máy chủ kiểm tra quyền cập nhật sự kiện, giá, giới hạn số vé, sức chứa và mã yêu cầu trước khi ghi đơn cùng các vé trong một giao dịch. Realtime báo thay đổi để ứng dụng đọc lại dữ liệu, kèm kiểm tra khi mở lại và sau mỗi 30 giây.
+- Bổ sung hướng dẫn cấu hình, cấp quyền và kiểm tra giữa hai thiết bị trong `docs/supabase.md`. Tệp cấu hình cục bộ nằm ngoài Git.
+
+### Kiểm thử
+
+- `flutter pub get` thành công. `dart format --output=none --set-exit-if-changed lib test tool` kiểm tra 67 tệp, không có thay đổi. `flutter analyze --no-pub` không phát hiện vấn đề. `flutter test --no-pub --reporter expanded --concurrency=3` đạt 76/76 sau khi sửa thiết lập giả lập HTTP và biểu mẫu đăng nhập trong bài kiểm thử.
+- Chạy `supabase/tests/eventhub_sync.sql` trên dự án thật với danh tính tạm. Kiểm tra quyền đối với bản nháp, xuất bản, sai giá, giới hạn số lượng, đặt lặp, hết chỗ, quyền đọc đơn và QR, số liệu 2 vé tổng cộng 240.000 ₫ và thay đổi mã đồng bộ. Sau khi hoàn tác còn 8 sự kiện, 0 nhân sự và 0 đơn. API trả HTTP 401 khi đọc sự kiện mà chưa đăng nhập.
+- Tạo bản web phát hành và kiểm tra đủ 43 tệp trong `build/eventhub-supabase-web.zip`. Mở trang quản trị khi chưa đăng nhập và kiểm tra thông báo từ chối thông tin đăng nhập sai trên trình duyệt.
+- Tiến trình Gradle dừng trong lần dựng APK đầu. Dựng lại thành công với 2 luồng công việc và giới hạn bộ nhớ Java 2.304 MiB. Kiểm tra chữ ký v2, quyền Internet, mã phiên bản 3 và cấu hình Supabase trên cả ba kiến trúc Android. Dùng `adb install -r` trên Pixel 10a chạy Android 17, xác nhận ứng dụng mở màn hình đăng nhập tiếng Việt.
+
+### Giới hạn và lưu ý
+
+- Chủ dự án sẽ cấp quyền quản trị sau. Chưa thử phiên đăng nhập thành công và cập nhật trực tiếp giữa hai thiết bị bằng tài khoản thật. Dịch vụ thư mặc định của Supabase giới hạn người nhận trong nhóm dự án.
+- Không chuyển dữ liệu riêng cũ từ trình duyệt hoặc điện thoại lên máy chủ. Thanh toán và QR vẫn là mô phỏng. Bản web chạy trên máy cục bộ, APK dùng chữ ký gỡ lỗi. Chưa kiểm tra máy thật và iOS.
+- Công cụ dựng cảnh báo về phông CupertinoIcons và quyền truy cập thư viện gốc của Java. Các bản dựng đều hoàn tất.
+
+## [ADMIN-01] - 2026-12-14
+
+**Trạng thái:** Hoàn thành.
+
+### Hoàn thành
+
+- Bổ sung bảng quản trị Flutter web bằng tiếng Việt tại `/#/admin`. Thanh điều hướng bên trái chuyển thành trình đơn trên màn hình hẹp. Bản Android vẫn mở trang Khám phá.
+- Tổng hợp số sự kiện, vé đã bán, doanh thu mô phỏng và tỷ lệ lấp đầy. Biểu đồ cho phép chuyển giữa số vé và doanh thu theo sự kiện, đồng thời thể hiện phân bố vé theo thành phố.
+- Hỗ trợ tìm kiếm, lọc theo trạng thái hoặc ban tổ chức, tạo và sửa sự kiện, xuất bản, chuyển về nháp và thay đổi danh sách nổi bật. Biểu mẫu dùng chung đưa người dùng về trường nhập sai khi lưu.
+- Kết nối danh sách đơn với kho đặt vé của ứng dụng web. Bổ sung đường dẫn qua lại giữa bảng quản trị và giao diện người tham dự. Cập nhật hướng dẫn chạy trong `README.md`.
+
+### Kiểm thử
+
+- `dart format --output=none --set-exit-if-changed lib test` đạt trên 59 tệp. `flutter analyze --no-pub` không phát hiện vấn đề. `flutter test --no-pub --reporter expanded` đạt 68/68, gồm tám bài kiểm thử quản trị.
+- `flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run` thành công. Đã kiểm tra nội dung và tính toàn vẹn của 43 tệp trong `build/eventhub-admin-web.zip`.
+- Trên Chromium, kiểm tra bố cục máy tính và điện thoại, tạo bản nháp “Web Demo Lab”, xuất bản, tìm sự kiện trong ứng dụng web và đặt hai vé giá 120.000 ₫ mỗi vé. Khi trở về trang quản trị, số vé tăng từ 549 lên 551 và doanh thu mô phỏng tăng từ 84.580.000 ₫ lên 84.820.000 ₫. Tải lại trang đơn đặt vé vẫn thấy đơn 240.000 ₫.
+- `flutter build apk --debug --target-platform android-x64 --no-pub` thành công. Kiểm tra trên máy ảo Android 17 cho thấy giao diện Khám phá, biểu mẫu tạo sự kiện và nút lưu bản nháp vẫn hoạt động. Cài lại bản DEMO-08 bằng `adb install -r` và xác nhận mở được ứng dụng.
+
+### Giới hạn và lưu ý
+
+- Dữ liệu mô phỏng gắn với hồ sơ trình duyệt, giao thức, địa chỉ và cổng. Không đồng bộ với Android. Số vé bán sẵn được tính vào thống kê nhưng không tạo đơn giả trong danh sách đơn đặt vé.
+- Chưa có tài khoản quản trị hoặc phân quyền trên máy chủ. Chỉ chạy thử cục bộ, chưa triển khai công khai. Chưa thử Safari, Firefox hoặc iOS.
+- Flutter cảnh báo thiếu phông CupertinoIcons khi đóng gói. Giao diện dùng Material Icons. Gradle cảnh báo quyền truy cập thư viện gốc của Java.
+
+## [DEMO-08] - 2026-12-14
+
+**Trạng thái:** Hoàn thành.
+
+### Hoàn thành
+
+- Lập kế hoạch bàn giao trong `specs/002-demo-delivery/`. Đặt tên ứng dụng Android là EventHub, phiên bản `0.1.0+2` và giữ mã gói `com.eventhub.eventhub_app`.
+- Tạo bản APK dùng trên lớp, cập nhật hướng dẫn trong `README.md`, phạm vi trong `docs/demo_scope.md` và kịch bản tiếng Việt dài 3 phút 40 giây trong `docs/demo_script.md`.
+- Qua rà soát mã, sửa lỗi xuất bản bản nháp đã quá giờ khiến sự kiện biến mất khỏi danh sách sắp diễn ra. Khi xuất bản hoặc đổi lịch sự kiện đã công bố, giờ bắt đầu phải ở tương lai. Nếu giờ kết thúc không sau giờ bắt đầu, biểu mẫu hiện cảnh báo và vô hiệu hóa nút lưu để tránh báo nhầm lỗi bộ nhớ.
+- Bổ sung kiểm thử cho mốc giờ bắt đầu, giữ nguyên bản nháp khi bị từ chối, đổi lịch, chặn khoảng thời gian sai và luồng sửa bản nháp đến khi có hai vé. Giữ kiểm thử riêng cho xuất bản trực tiếp.
+
+### Kiểm thử
+
+- Dùng Flutter 3.47.6 và Dart 3.13.5. `flutter pub get` thành công. `dart format --output=none --set-exit-if-changed lib test` đạt trên 49 tệp. `flutter analyze --no-pub` không phát hiện vấn đề. `flutter test --no-pub --reporter expanded` đạt 60/60.
+- `flutter build apk --release --no-pub` tạo `build/app/outputs/flutter-apk/app-release.apk` (76,2 MB theo Flutter). `apksigner` xác nhận chữ ký v2. Kiểm tra bằng `aapt` và đọc nội dung APK xác nhận API tối thiểu 24, API đích 36, tám ảnh sự kiện và thư viện cho `armeabi-v7a`, `arm64-v8a`, `x86_64`.
+- Mã SHA-256 của tệp đã kiểm thử là `9c74f2bd740c8624a0b8ab792450c950ed4c85b6e40728ad7190458611677180`.
+- Cài cập nhật bằng `adb install -r` trên máy ảo Pixel 10a, Android 17 (API 37, x86_64). Mở ứng dụng thành công, vé cũ vẫn còn. Tạo bản nháp “Flutter Lab 08”, đổi tên thành “Flutter Lab 08A”, xuất bản, chuyển vai, tìm kiếm, lọc Công nghệ và đặt hai vé giá 120.000 ₫ mỗi vé. Số vé của ban tổ chức tăng từ 0 lên 2, doanh thu mô phỏng tăng từ 0 lên 240.000 ₫.
+- Mở hai vé có mã vé riêng và cùng mã đơn. Dùng ZXing đọc QR từ ảnh màn hình, xác nhận hai giá trị khác nhau và từng giá trị giữ nguyên sau khi dừng hẳn rồi mở lại ứng dụng.
+- Kiểm tra 22 liên kết tương đối trong tài liệu, bảy đoạn kịch bản liên tiếp với tổng thời lượng dự kiến 220 giây và các tệp bắt buộc của Spec Kit.
+
+### Giới hạn và lưu ý
+
+- Bản release ký bằng khóa debug hiện có để trình diễn trên lớp. Chưa kiểm thử máy Android thật, kiến trúc ARM hoặc iOS. Gradle cảnh báo về quyền truy cập thư viện gốc của Java. Flutter cảnh báo thiếu phông CupertinoIcons, giao diện Android đang dùng Material Icons.
+- Đã chạy thử các thao tác trên máy ảo, chưa bấm giờ phần thuyết trình của người trình bày. Sự kiện và vé thử vẫn còn trên máy ảo. Khi lặp lại nên dùng tên mới và so sánh chênh lệch thống kê.
+- Đặt vé, doanh thu và QR chỉ để minh họa trên một thiết bị. Chưa có thanh toán hay xác thực vào cổng.
+
+## [DEMO-07] - 2026-12-14
+
+**Trạng thái:** Hoàn thành.
+
+### Hoàn thành
+
+- Cài Spec Kit 1.5.0 cho Codex và lập kế hoạch, đặc tả cùng hướng dẫn kiểm thử trong `specs/001-demo-polish/`.
+- Màn Khám phá chỉ giới thiệu sự kiện sắp diễn ra, phân biệt danh sách trống với kết quả lọc trống và hỗ trợ thử lại khi tải lỗi. Bổ sung cách quay về khi mở liên kết thiếu dữ liệu.
+- Cải thiện bố cục khi màn hình hẹp hoặc chữ lớn. Phân biệt lỗi đọc số lượng vé với tình trạng hết vé. Ví vé có lối về Khám phá và vẫn hiển thị mã QR đã lưu khi thiếu thông tin sự kiện.
+- Ban tổ chức vẫn có thể quản lý sự kiện khi thống kê đặt vé gặp lỗi. Doanh thu mô phỏng bằng 0 hiển thị là `0 ₫`.
+- Đặt thời điểm kiểm thử trước giờ diễn ra sự kiện mẫu cho các trường hợp đặt vé hợp lệ. Kiểm thử riêng vẫn xác nhận ứng dụng từ chối đặt vé khi đến giờ bắt đầu.
+
+### Kiểm thử
+
+- Dùng Flutter 3.47.6 và Dart 3.13.5. `flutter pub get` thành công. Kiểm tra định dạng 18 tệp Dart đã thay đổi bằng `dart format --output=none --set-exit-if-changed` đạt. `flutter analyze --no-pub` không phát hiện vấn đề.
+- `flutter test --no-pub --reporter expanded` đạt 56/56, gồm luồng đặt vé, xem QR, tạo và xuất bản sự kiện, cập nhật thống kê, xử lý lỗi và bố cục khi tăng cỡ chữ.
+- `flutter build apk --debug --target-platform android-x64 --no-pub` thành công. `apksigner verify --verbose` xác nhận chữ ký APK. Cài và khởi chạy thành công trên máy ảo Pixel 10a chạy Android 17 (API 37).
+- Trên máy ảo, mở “Đêm nhạc indie bên hiên”, đặt một vé mô phỏng, mở ví và xem mã QR. Dừng hẳn rồi mở lại ứng dụng, kiểm tra vé đã lưu. Sau khi cài bản sửa, xác nhận bảng điều khiển hiển thị `0 ₫` và vẫn mở được vé cũ.
+- Rà soát mã nguồn độc lập và kiểm tra các thay đổi bằng `git diff --check`.
+
+### Giới hạn và lưu ý
+
+- Trên máy Windows này, Kotlin gặp lỗi khi mã nguồn và bộ nhớ đệm Pub nằm trên hai ổ đĩa khác nhau. Đã đặt `PUB_CACHE` trên ổ D cho phiên chạy và khởi động lại tiến trình biên dịch Kotlin. Hướng dẫn xử lý có trong `README.md`.
+- Bản APK gỡ lỗi dành cho máy ảo Android x64. Chưa kiểm thử iOS. Dữ liệu mẫu có ngày cố định, sự kiện cuối bắt đầu ngày 13/03/2027. Có thể tạo và xuất bản sự kiện mới để tiếp tục thử đặt vé.
+
 ## [DEMO-06] - 2026-11-11
 
 **Trạng thái:** Hoàn thành.
