@@ -72,9 +72,7 @@ class _ButtonContent extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (leading != null) ...[leading, const SizedBox(width: AppSpacing.x2)],
-        Flexible(
-          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-        ),
+        Flexible(child: Text(label, textAlign: TextAlign.center)),
       ],
     );
   }

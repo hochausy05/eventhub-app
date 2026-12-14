@@ -1,3 +1,4 @@
+import 'package:eventhub_app/features/sync/account.dart';
 import 'package:eventhub_app/core/theme/app_colors.dart';
 import 'package:eventhub_app/core/theme/app_spacing.dart';
 import 'package:eventhub_app/core/widgets/app_empty_state.dart';
@@ -24,38 +25,40 @@ class OrganizerPage extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) =>
             _LoadError(onRetry: () => ref.invalidate(organizerEventsProvider)),
-        data: (events) => bookingsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stack) =>
-              _LoadError(onRetry: () => ref.invalidate(bookingsProvider)),
-          data: (bookings) =>
-              _DashboardContent(events: events, bookings: bookings),
+        data: (events) => _DashboardContent(
+          events: events,
+          bookings: bookingsAsync,
+          onRetryBookings: () => ref.invalidate(bookingsProvider),
         ),
       ),
     );
   }
 }
 
-class _DashboardContent extends StatelessWidget {
-  const _DashboardContent({required this.events, required this.bookings});
+class _DashboardContent extends ConsumerWidget {
+  const _DashboardContent({
+    required this.events,
+    required this.bookings,
+    required this.onRetryBookings,
+  });
   final List<Event> events;
-  final List<Booking> bookings;
+  final AsyncValue<List<Booking>> bookings;
+  final VoidCallback onRetryBookings;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final local = ref.watch(accountProvider) == null;
     final ids = events.map((event) => event.id).toSet();
-    final ownBookings = bookings
-        .where(
-          (booking) =>
-              ids.contains(booking.eventId) &&
-              booking.status == BookingStatus.confirmed,
-        )
-        .toList();
-    final confirmedTickets = ownBookings.fold<int>(
+    final ownBookings = bookings.asData?.value.where(
+      (booking) =>
+          ids.contains(booking.eventId) &&
+          booking.status == BookingStatus.confirmed,
+    );
+    final confirmedTickets = ownBookings?.fold<int>(
       0,
       (sum, booking) => sum + booking.quantity,
     );
-    final simulatedRevenue = ownBookings.fold<int>(
+    final simulatedRevenue = ownBookings?.fold<int>(
       0,
       (sum, booking) => sum + booking.totalVnd,
     );
@@ -79,9 +82,12 @@ class _DashboardContent extends StatelessWidget {
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: AppSpacing.x1),
-        Text(demoOrganizerName, style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          local ? demoOrganizerName : 'Ban tổ chức EventHub',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: AppSpacing.x2),
-        const _DemoModeLabel(),
+        if (local) const _DemoModeLabel(),
         const SizedBox(height: AppSpacing.x5),
         Text('Tổng quan', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: AppSpacing.x2),
@@ -127,16 +133,20 @@ class _DashboardContent extends StatelessWidget {
                   child: _MetricCard(
                     key: const ValueKey('metric-tickets'),
                     title: 'Vé đã đặt',
-                    value: '$confirmedTickets',
+                    value: confirmedTickets?.toString() ?? '—',
                     icon: Icons.confirmation_num_outlined,
                   ),
                 ),
                 SizedBox(
-                  width: width * columns + AppSpacing.x2 * (columns - 1),
+                  width: constraints.maxWidth,
                   child: _MetricCard(
                     key: const ValueKey('metric-revenue'),
                     title: 'Doanh thu mô phỏng',
-                    value: formatVnd(simulatedRevenue),
+                    value: switch (simulatedRevenue) {
+                      null => '—',
+                      0 => '0 ₫',
+                      final amount => formatVnd(amount),
+                    },
                     icon: Icons.payments_outlined,
                     emphasized: true,
                   ),
@@ -146,17 +156,32 @@ class _DashboardContent extends StatelessWidget {
           },
         ),
         const SizedBox(height: AppSpacing.x1),
-        const Text(
-          'Chỉ là tổng giá trị booking demo; không phải khoản tiền đã thu.',
+        bookings.when(
+          skipLoadingOnRefresh: false,
+          loading: () => const Text('Đang tải thống kê đặt vé mô phỏng…'),
+          error: (error, stack) => Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.x2,
+            children: [
+              const Text('Chưa tải được thống kê đặt vé.'),
+              TextButton(
+                onPressed: onRetryBookings,
+                child: const Text('Thử lại'),
+              ),
+            ],
+          ),
+          data: (_) =>
+              const Text('Thống kê phản ánh các lượt đặt vé mô phỏng.'),
         ),
         const SizedBox(height: AppSpacing.x6),
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.x3,
           children: [
-            Expanded(
-              child: Text(
-                'Sự kiện của tôi',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
+            Text(
+              'Sự kiện của tôi',
+              style: Theme.of(context).textTheme.titleLarge,
             ),
             FilledButton.icon(
               onPressed: () => context.push('/organizer/events/new'),
@@ -172,8 +197,7 @@ class _DashboardContent extends StatelessWidget {
             child: AppEmptyState(
               icon: Icons.event_available_outlined,
               title: 'Chưa có sự kiện của bạn',
-              description:
-                  'Sự kiện bạn tạo ở chế độ demo sẽ xuất hiện tại đây.',
+              description: 'Sự kiện bạn tạo sẽ xuất hiện tại đây.',
             ),
           )
         else
@@ -227,7 +251,6 @@ class _MetricCard extends StatelessWidget {
   final bool emphasized;
   @override
   Widget build(BuildContext context) => Card(
-    key: key,
     color: emphasized ? AppColors.softIndigo : null,
     child: Padding(
       padding: const EdgeInsets.all(AppSpacing.x3),
@@ -238,14 +261,12 @@ class _MetricCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.x2),
           Text(
             value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
               color: emphasized ? AppColors.primary : null,
               fontWeight: FontWeight.bold,
             ),
           ),
-          Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+          Text(title),
         ],
       ),
     ),
@@ -307,25 +328,29 @@ class _OrganizerEventCard extends StatelessWidget {
             ],
           ),
           const Divider(height: AppSpacing.x5),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${event.ticketTypes.length} loại vé · ${event.ticketTypes.fold<int>(0, (sum, type) => sum + type.capacity)} chỗ',
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '${event.ticketTypes.length} loại vé · ${event.ticketTypes.fold<int>(0, (sum, type) => sum + type.capacity)} chỗ',
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Wrap(
+              children: [
+                TextButton.icon(
+                  onPressed: () => context.push('/events/${event.id}'),
+                  icon: const Icon(Icons.visibility_outlined),
+                  label: const Text('Xem'),
                 ),
-              ),
-              TextButton.icon(
-                onPressed: () => context.push('/events/${event.id}'),
-                icon: const Icon(Icons.visibility_outlined),
-                label: const Text('Xem'),
-              ),
-              TextButton.icon(
-                onPressed: () =>
-                    context.push('/organizer/events/${event.id}/edit'),
-                icon: const Icon(Icons.edit_outlined),
-                label: const Text('Sửa'),
-              ),
-            ],
+                TextButton.icon(
+                  onPressed: () =>
+                      context.push('/organizer/events/${event.id}/edit'),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Sửa'),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -365,13 +390,12 @@ class _LoadError extends StatelessWidget {
   final VoidCallback onRetry;
   @override
   Widget build(BuildContext context) => Center(
-    child: Padding(
+    child: SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.x5),
       child: AppEmptyState(
         icon: Icons.error_outline,
         title: 'Chưa tải được bảng điều khiển',
-        description:
-            'Không đọc được dữ liệu sự kiện hoặc booking trên thiết bị.',
+        description: 'Không đọc được dữ liệu sự kiện.',
         actionLabel: 'Thử lại',
         onAction: onRetry,
       ),

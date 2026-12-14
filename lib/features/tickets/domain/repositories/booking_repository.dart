@@ -7,6 +7,7 @@ abstract interface class BookingRepository {
     required String ticketTypeId,
     required int quantity,
     required int unitPriceVnd,
+    String? requestId,
   });
 
   Future<List<Booking>> getBookings();

@@ -6,10 +6,11 @@ EventHub is a Flutter app for discovering events, reserving tickets, viewing QR 
 
 ## 2. Current baseline
 
-- `DEMO-01` and `DEMO-02` completed; project and UI checks were run on 2026-11-11.
+- `TASK.md` tracks verified completion. `CHANGELOG.md` records checks and known limitations.
 - Flutter 3.47.6 Stable, Dart 3.13.5, Riverpod 3.5.0, go_router 18.1.4 (reported).
 - Android emulator build/run verified by the implementer; iOS run/build is not yet verified.
-- The next task is `DEMO-03` (not started).
+- The [DEMO-07 implementation plan](specs/001-demo-polish/plan.md) covers demo UI polish and flow verification.
+- The [DEMO-08 delivery plan](specs/002-demo-delivery/plan.md) covers Android packaging, verification and the lecturer walkthrough.
 
 ## 3. Phase A — Demo v0.1
 
@@ -51,9 +52,17 @@ Estimates are planning aids, not deadlines. Follow task IDs in `TASK.md`.
 - Relevant tests and `flutter analyze` pass; known limitations are documented.
 - APK, run instructions, and a 3–4-minute lecturer walkthrough are available.
 
+## Web admin companion (ADMIN-01)
+
+The requested Flutter web panel is a separate local demo alongside the completed Android preview. Use the same event catalog, booking repository and form as the attendee and organizer views. Support cross-organizer event editing, publication, ticket totals and order inspection in one browser. Verify web navigation, persistence and narrow layouts, and keep the Android entry point unchanged. This local mode is available with `EVENTHUB_LOCAL=true`.
+
+## Shared catalog and bookings (SYNC-01)
+
+Use the requested free hosted EventHub project for Android and web. Authenticate by email, enforce buyer and staff boundaries in Postgres, and leave permanent admin assignment to the project owner. Seed the eight fictional events only. Keep existing offline demo storage separate. Book atomically, notify clients of revisions via Realtime and check for missed updates on resume and periodically. Verify the release builds, access rules, order totals and ticket privacy. Payment and QR entry validation remain simulated. See [setup and review](docs/supabase.md).
+
 ## 4. Phase B — Full project
 
-After review, migrate features to Supabase Auth/PostgreSQL/RLS and transaction-safe RPCs. Implement secure ticket issuance and online check-in before Gemini recommendations and richer analytics. Add integration/security tests, reports, and a release build. Use the full specification as a reference, but reconcile its 13-week milestones with the earlier 8-week implementation estimate before committing dates.
+After review, extend the shared backend to production profiles, permissions and remaining features. Implement secure ticket issuance and online check-in before Gemini recommendations and richer analytics. Add integration/security tests, reports, and a release build. Use the full specification as a reference, but reconcile its 13-week milestones with the earlier 8-week implementation estimate before committing dates.
 
 ## 5. Open decisions
 

@@ -17,26 +17,28 @@ class MyTicketsPage extends ConsumerWidget {
     child: ref
         .watch(myTicketsProvider)
         .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => Center(
-            child: AppEmptyState(
+          skipLoadingOnRefresh: false,
+          loading: () => const Center(
+            child: CircularProgressIndicator(semanticsLabel: 'Đang tải vé'),
+          ),
+          error: (_, _) => _WalletState(
+            message: AppEmptyState(
               icon: Icons.error_outline,
               title: 'Chưa tải được vé',
-              description: 'Không đọc được dữ liệu vé trên thiết bị.',
+              description: 'Không đọc được dữ liệu vé.',
               actionLabel: 'Thử lại',
               onAction: () => ref.invalidate(myTicketsProvider),
             ),
           ),
           data: (tickets) => tickets.isEmpty
-              ? const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(AppSpacing.x5),
-                    child: AppEmptyState(
-                      icon: Icons.confirmation_num_outlined,
-                      title: 'Bạn chưa có vé',
-                      description:
-                          'Vé mô phỏng bạn xác nhận sẽ xuất hiện tại đây.',
-                    ),
+              ? _WalletState(
+                  message: AppEmptyState(
+                    icon: Icons.confirmation_num_outlined,
+                    title: 'Bạn chưa có vé',
+                    description:
+                        'Vé mô phỏng bạn xác nhận sẽ xuất hiện tại đây.',
+                    actionLabel: 'Khám phá sự kiện',
+                    onAction: () => context.go('/discovery'),
                   ),
                 )
               : ListView(
@@ -47,7 +49,7 @@ class MyTicketsPage extends ConsumerWidget {
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                     const SizedBox(height: AppSpacing.x1),
-                    const Text('Vé mô phỏng đã lưu trên thiết bị này.'),
+                    const Text('Vé mô phỏng đã xác nhận.'),
                     const SizedBox(height: AppSpacing.x3),
                     ...tickets.map((ticket) => _TicketListCard(ticket: ticket)),
                   ],
@@ -56,13 +58,26 @@ class MyTicketsPage extends ConsumerWidget {
   );
 }
 
+class _WalletState extends StatelessWidget {
+  const _WalletState({required this.message});
+
+  final AppEmptyState message;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpacing.x5),
+      child: message,
+    ),
+  );
+}
+
 class _TicketListCard extends ConsumerWidget {
   const _TicketListCard({required this.ticket});
   final Ticket ticket;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final events = ref.watch(publishedEventsProvider).value ?? const [];
-    final event = events.where((e) => e.id == ticket.eventId).firstOrNull;
+    final event = ref.watch(eventByIdProvider(ticket.eventId)).value;
     final type = event?.ticketTypes
         .where((t) => t.id == ticket.ticketTypeId)
         .firstOrNull;
@@ -73,8 +88,8 @@ class _TicketListCard extends ConsumerWidget {
         child: Row(
           children: [
             SizedBox(
-              width: 108,
-              height: 116,
+              width: 80,
+              height: 104,
               child: EventBanner(
                 assetPath: event?.bannerAssetPath,
                 fallbackIcon: Icons.event_outlined,
@@ -88,7 +103,7 @@ class _TicketListCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      event?.title ?? 'Sự kiện không còn trong danh sách',
+                      event?.title ?? 'Vé sự kiện',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium,
@@ -100,8 +115,8 @@ class _TicketListCard extends ConsumerWidget {
                       ),
                     Text(type?.name ?? 'Loại vé không xác định'),
                     const Text(
-                      'Hợp lệ · Vé demo',
-                      style: TextStyle(color: AppColors.success),
+                      'Vé mô phỏng',
+                      style: TextStyle(color: AppColors.primary),
                     ),
                   ],
                 ),

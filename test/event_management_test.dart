@@ -149,6 +149,60 @@ void main() {
     expect((await bookings.getBookings()).single.quantity, 2);
   });
 
+  test(
+    'publishing requires a future start and preserves a rejected draft',
+    () async {
+      final repository = MockEventRepository();
+      final service = EventManagementService(
+        events: repository,
+        bookings: _TestBookingRepository(),
+      );
+      final draft = _create(service, EventStatus.draft);
+      await repository.createEvent(draft);
+      final published = _copy(draft, status: EventStatus.published);
+
+      for (final now in [draft.startsAt, draft.endsAt]) {
+        await expectLater(
+          service.updateEvent(original: draft, edited: published, now: now),
+          throwsA(isA<EventManagementException>()),
+        );
+        expect(
+          (await repository.getEventById(draft.id))?.status,
+          EventStatus.draft,
+        );
+      }
+      await service.updateEvent(
+        original: draft,
+        edited: published,
+        now: draft.startsAt.subtract(const Duration(minutes: 1)),
+      );
+      expect(
+        (await repository.getEventById(draft.id))?.status,
+        EventStatus.published,
+      );
+    },
+  );
+
+  test('a published event cannot be moved into the past', () async {
+    final repository = MockEventRepository();
+    final service = EventManagementService(
+      events: repository,
+      bookings: _TestBookingRepository(),
+    );
+    final event = _create(service, EventStatus.published);
+    await repository.createEvent(event);
+    final now = event.startsAt.subtract(const Duration(hours: 1));
+    final edited = _copy(
+      event,
+      startsAt: now.subtract(const Duration(hours: 1)),
+    );
+    await expectLater(
+      service.updateEvent(original: event, edited: edited, now: now),
+      throwsA(isA<EventManagementException>()),
+    );
+    expect((await repository.getEventById(event.id))?.startsAt, event.startsAt);
+  });
+
   test('rejects lowering capacity below locally confirmed bookings', () async {
     final repository = MockEventRepository();
     final old = _create(
@@ -269,7 +323,13 @@ Event _event({required String id, required String organizerId}) => Event(
   ],
 );
 
-Event _copy(Event event, {String? title, List<TicketType>? tickets}) => Event(
+Event _copy(
+  Event event, {
+  String? title,
+  EventStatus? status,
+  DateTime? startsAt,
+  List<TicketType>? tickets,
+}) => Event(
   id: event.id,
   organizerId: event.organizerId,
   organizerName: event.organizerName,
@@ -280,11 +340,11 @@ Event _copy(Event event, {String? title, List<TicketType>? tickets}) => Event(
   venueName: event.venueName,
   address: event.address,
   city: event.city,
-  startsAt: event.startsAt,
+  startsAt: startsAt ?? event.startsAt,
   endsAt: event.endsAt,
   bannerAssetPath: event.bannerAssetPath,
   isFeatured: event.isFeatured,
-  status: event.status,
+  status: status ?? event.status,
   ticketTypes: tickets ?? event.ticketTypes,
 );
 
@@ -306,6 +366,7 @@ class _TestBookingRepository implements BookingRepository {
     required String ticketTypeId,
     required int quantity,
     required int unitPriceVnd,
+    String? requestId,
   }) async {
     final item = Booking(
       id: 'booking-${items.length}',

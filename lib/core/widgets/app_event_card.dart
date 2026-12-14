@@ -60,8 +60,6 @@ class AppEventCard extends StatelessWidget {
                         ),
                         child: Text(
                           category,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: textTheme.labelSmall?.copyWith(
                             color: AppColors.deepIndigo,
                             fontWeight: FontWeight.w600,
@@ -89,8 +87,6 @@ class AppEventCard extends StatelessWidget {
                     const SizedBox(height: AppSpacing.x2),
                     Text(
                       priceLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: textTheme.titleMedium?.copyWith(
                         color: AppColors.primary,
                       ),
@@ -152,13 +148,14 @@ class _EventMeta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, size: 16, color: AppColors.secondaryText),
         const SizedBox(width: AppSpacing.x1),
         Expanded(
           child: Text(
             label,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.bodySmall,
           ),

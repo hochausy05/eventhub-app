@@ -53,6 +53,7 @@ class LocalBookingRepository implements BookingRepository {
     required String ticketTypeId,
     required int quantity,
     required int unitPriceVnd,
+    String? requestId,
   }) async {
     if (quantity < 1 || quantity > 4 || unitPriceVnd < 0) {
       throw ArgumentError('Invalid booking values.');

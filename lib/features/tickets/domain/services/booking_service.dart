@@ -9,16 +9,18 @@ class BookingService {
   final BookingRepository repository;
 
   Future<int> remainingFor(TicketType type) async {
+    if (type.reserved != null) return type.availableQuantity;
     final tickets = await repository.getMyTickets();
-    return (type.availableQuantity -
-            tickets.where((ticket) => ticket.ticketTypeId == type.id).length)
-        .clamp(0, type.capacity);
+    return type.remainingAfter(
+      tickets.where((ticket) => ticket.ticketTypeId == type.id).length,
+    );
   }
 
   Future<Booking> book({
     required Event event,
     required TicketType ticketType,
     required int quantity,
+    String? requestId,
     DateTime? now,
   }) async {
     if (quantity < 1 || quantity > 4) {
@@ -40,6 +42,7 @@ class BookingService {
       ticketTypeId: ticketType.id,
       quantity: quantity,
       unitPriceVnd: ticketType.priceVnd,
+      requestId: requestId,
     );
   }
 }

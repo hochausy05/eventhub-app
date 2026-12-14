@@ -14,9 +14,21 @@ class EventManagementService {
   EventManagementService({
     required this.events,
     required this.bookings,
+    this.ownerId = demoOrganizerId,
     Random? random,
-  }) : _random = random ?? Random.secure();
+  }) : _random = random ?? Random.secure(),
+       _admin = false;
 
+  /// The hosted RPC independently verifies staff permissions before every write.
+  EventManagementService.admin({
+    this.ownerId = demoOrganizerId,
+    required this.events,
+    required this.bookings,
+  }) : _random = Random.secure(),
+       _admin = true;
+
+  final bool _admin;
+  final String ownerId;
   final EventRepository events;
   final BookingRepository bookings;
   final Random _random;
@@ -69,8 +81,10 @@ class EventManagementService {
     final eventId = 'evt_demo_${_token()}';
     return Event(
       id: eventId,
-      organizerId: demoOrganizerId,
-      organizerName: demoOrganizerName,
+      organizerId: ownerId,
+      organizerName: ownerId == demoOrganizerId
+          ? demoOrganizerName
+          : 'Ban tổ chức EventHub',
       title: title.trim(),
       summary: summary.trim(),
       description: description.trim(),
@@ -101,11 +115,11 @@ class EventManagementService {
     required Event edited,
     DateTime? now,
   }) async {
-    if (original.organizerId != demoOrganizerId ||
+    if ((!_admin && original.organizerId != ownerId) ||
         edited.organizerId != original.organizerId ||
         edited.id != original.id) {
       throw EventManagementException(
-        'Bạn chỉ có thể chỉnh sửa sự kiện của chế độ demo.',
+        'Bạn chỉ có thể chỉnh sửa sự kiện của mình.',
       );
     }
     _validateText(
@@ -117,7 +131,16 @@ class EventManagementService {
       edited.city,
       'vé',
     );
-    _validateDates(edited.startsAt, edited.endsAt, now ?? DateTime.now());
+    final publishing = original.status != EventStatus.published;
+    final rescheduling = !edited.startsAt.isAtSameMomentAs(original.startsAt);
+    _validateDates(
+      edited.startsAt,
+      edited.endsAt,
+      now ?? DateTime.now(),
+      requireFuture:
+          edited.status == EventStatus.published &&
+          (publishing || rescheduling),
+    );
     await _validateBookedCapacity(edited);
     if (!_sameTicketTypes(original.ticketTypes, edited.ticketTypes)) {
       throw EventManagementException(

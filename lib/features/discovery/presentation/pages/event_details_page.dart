@@ -1,3 +1,4 @@
+import 'package:eventhub_app/core/providers/current_time_provider.dart';
 import 'package:eventhub_app/core/theme/app_colors.dart';
 import 'package:eventhub_app/core/theme/app_spacing.dart';
 import 'package:eventhub_app/core/widgets/app_button.dart';
@@ -8,6 +9,7 @@ import 'package:eventhub_app/features/discovery/domain/entities/ticket_type.dart
 import 'package:eventhub_app/features/discovery/presentation/providers/event_providers.dart';
 import 'package:eventhub_app/features/discovery/presentation/utils/discovery_filters.dart';
 import 'package:eventhub_app/features/discovery/presentation/widgets/event_banner.dart';
+import 'package:eventhub_app/features/tickets/domain/entities/ticket.dart';
 import 'package:eventhub_app/features/tickets/presentation/providers/booking_providers.dart';
 import 'package:eventhub_app/features/tickets/presentation/pages/checkout_page.dart';
 import 'package:flutter/material.dart';
@@ -24,13 +26,31 @@ class EventDetailsPage extends ConsumerWidget {
     final eventAsync = ref.watch(eventByIdProvider(eventId));
 
     return eventAsync.when(
-      loading: () => const _DetailsLoadingPage(),
-      error: (error, stackTrace) => _DetailsErrorPage(
-        onRetry: () => ref.invalidate(eventByIdProvider(eventId)),
+      skipLoadingOnRefresh: false,
+      loading: () => const _DetailsStatusPage(
+        child: CircularProgressIndicator(semanticsLabel: 'Đang tải sự kiện'),
       ),
-      data: (event) => event == null
-          ? const _EventNotFoundPage()
-          : _EventDetailsContent(event: event),
+      error: (error, stackTrace) => _DetailsStatusPage(
+        child: AppEmptyState(
+          icon: Icons.error_outline,
+          title: 'Chưa tải được sự kiện',
+          description: 'Đã có lỗi khi đọc thông tin sự kiện.',
+          actionLabel: 'Thử lại',
+          onAction: () => ref.invalidate(eventByIdProvider(eventId)),
+        ),
+      ),
+      data: (event) {
+        if (event != null) return _EventDetailsContent(event: event);
+        return _DetailsStatusPage(
+          child: AppEmptyState(
+            icon: Icons.event_busy_outlined,
+            title: 'Không tìm thấy sự kiện',
+            description: 'Sự kiện này hiện không khả dụng.',
+            actionLabel: 'Về khám phá',
+            onAction: () => context.go('/discovery'),
+          ),
+        );
+      },
     );
   }
 }
@@ -55,7 +75,7 @@ class _EventDetailsContentState extends ConsumerState<_EventDetailsContent> {
       targetContext,
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOut,
-      alignment: 0.08,
+      alignment: 0.2,
     );
   }
 
@@ -63,7 +83,6 @@ class _EventDetailsContentState extends ConsumerState<_EventDetailsContent> {
   Widget build(BuildContext context) {
     final event = widget.event;
     final textTheme = Theme.of(context).textTheme;
-    final savedTickets = ref.watch(myTicketsProvider).value ?? const [];
 
     return Scaffold(
       body: CustomScrollView(
@@ -83,7 +102,7 @@ class _EventDetailsContentState extends ConsumerState<_EventDetailsContent> {
                   shape: const CircleBorder(),
                   child: IconButton(
                     tooltip: 'Quay lại',
-                    onPressed: () => context.pop(),
+                    onPressed: () => _returnToDiscovery(context),
                     icon: const Icon(Icons.arrow_back),
                   ),
                 ),
@@ -165,7 +184,7 @@ class _EventDetailsContentState extends ConsumerState<_EventDetailsContent> {
                   _DetailInfoRow(
                     icon: Icons.groups_outlined,
                     title: event.organizerName ?? 'Ban tổ chức sự kiện',
-                    subtitle: 'Thông tin ban tổ chức trong dữ liệu demo.',
+                    subtitle: 'Đơn vị tổ chức sự kiện.',
                   ),
                   const SizedBox(height: AppSpacing.x6),
                   Container(
@@ -176,30 +195,7 @@ class _EventDetailsContentState extends ConsumerState<_EventDetailsContent> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.x3),
-                  ...event.ticketTypes.map(
-                    (ticket) => Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.x2),
-                      child: _TicketTypeCard(
-                        ticket: ticket,
-                        remaining:
-                            (ticket.availableQuantity -
-                                    savedTickets
-                                        .where(
-                                          (t) => t.ticketTypeId == ticket.id,
-                                        )
-                                        .length)
-                                .clamp(0, ticket.capacity)
-                                .toInt(),
-                        enabled:
-                            event.status == EventStatus.published &&
-                            event.startsAt.isAfter(DateTime.now()),
-                        onSelect: () => context.push(
-                          '/checkout',
-                          extra: CheckoutArgs(event: event, ticketType: ticket),
-                        ),
-                      ),
-                    ),
-                  ),
+                  _EventTicketOptions(event: event),
                   const SizedBox(height: AppSpacing.x4),
                   const Text(
                     'Đặt vé mô phỏng · Không phát sinh thanh toán thực tế.',
@@ -208,6 +204,89 @@ class _EventDetailsContentState extends ConsumerState<_EventDetailsContent> {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EventTicketOptions extends ConsumerWidget {
+  const _EventTicketOptions({required this.event});
+
+  final Event event;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (event.ticketTypes.isEmpty) {
+      return const Center(
+        child: AppEmptyState(
+          icon: Icons.confirmation_num_outlined,
+          title: 'Chưa có loại vé',
+          description: 'Sự kiện này chưa có loại vé để chọn.',
+        ),
+      );
+    }
+
+    final now = ref.watch(currentTimeProvider)();
+    final closedReason = switch (event.status) {
+      EventStatus.draft => 'Sự kiện chưa được công bố.',
+      EventStatus.cancelled => 'Sự kiện đã hủy.',
+      EventStatus.published when !event.endsAt.isAfter(now) =>
+        'Sự kiện đã kết thúc.',
+      EventStatus.published when !event.startsAt.isAfter(now) =>
+        'Sự kiện đã bắt đầu.',
+      EventStatus.published => null,
+    };
+
+    if (closedReason != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.x2,
+        children: [
+          _DetailInfoRow(
+            icon: Icons.event_busy_outlined,
+            title: 'Đã đóng đặt vé',
+            subtitle: closedReason,
+          ),
+          for (final type in event.ticketTypes) _TicketTypeCard(ticket: type),
+        ],
+      );
+    }
+
+    final tickets = event.ticketTypes.every((type) => type.reserved != null)
+        ? const AsyncData<List<Ticket>>([])
+        : ref.watch(myTicketsProvider);
+    return tickets.when(
+      skipLoadingOnRefresh: false,
+      loading: () => const Center(
+        child: CircularProgressIndicator(semanticsLabel: 'Đang kiểm tra vé'),
+      ),
+      error: (error, stackTrace) => Center(
+        child: AppEmptyState(
+          icon: Icons.error_outline,
+          title: 'Chưa kiểm tra được số vé còn lại',
+          description: 'Thử tải lại dữ liệu vé.',
+          actionLabel: 'Thử lại',
+          onAction: () => ref.invalidate(myTicketsProvider),
+        ),
+      ),
+      data: (savedTickets) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.x2,
+        children: [
+          for (final type in event.ticketTypes)
+            _TicketTypeCard(
+              ticket: type,
+              remaining: type.remainingAfter(
+                savedTickets
+                    .where((ticket) => ticket.ticketTypeId == type.id)
+                    .length,
+              ),
+              onSelect: () => context.push(
+                '/checkout',
+                extra: CheckoutArgs(event: event, ticketType: type),
+              ),
+            ),
         ],
       ),
     );
@@ -298,64 +377,40 @@ class _DetailInfoRow extends StatelessWidget {
 }
 
 class _TicketTypeCard extends StatelessWidget {
-  const _TicketTypeCard({
-    required this.ticket,
-    required this.remaining,
-    required this.enabled,
-    required this.onSelect,
-  });
+  const _TicketTypeCard({required this.ticket, this.remaining, this.onSelect});
 
   final TicketType ticket;
-  final int remaining;
-  final bool enabled;
-  final VoidCallback onSelect;
+  final int? remaining;
+  final VoidCallback? onSelect;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final availability = remaining == 0
-        ? 'Đã hết vé (dữ liệu demo)'
-        : 'Còn $remaining vé trên thiết bị này';
+    final availability = switch (remaining) {
+      null => null,
+      0 => 'Đã hết vé',
+      final count => 'Còn $count vé',
+    };
 
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.x4),
-        child: Row(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpacing.x2,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(ticket.name, style: textTheme.titleMedium),
-                  const SizedBox(height: AppSpacing.x1),
-                  Text(
-                    availability,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: AppColors.secondaryText,
-                    ),
-                  ),
-                ],
+            Text(ticket.name, style: textTheme.titleMedium),
+            if (availability != null)
+              Text(availability, style: textTheme.bodySmall),
+            Text(
+              formatVnd(ticket.priceVnd),
+              style: textTheme.titleMedium?.copyWith(color: AppColors.primary),
+            ),
+            if (onSelect != null)
+              FilledButton.tonal(
+                onPressed: (remaining ?? 0) > 0 ? onSelect : null,
+                child: const Text('Chọn vé'),
               ),
-            ),
-            const SizedBox(width: AppSpacing.x2),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  formatVnd(ticket.priceVnd),
-                  textAlign: TextAlign.end,
-                  style: textTheme.titleMedium?.copyWith(
-                    color: AppColors.primary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.x2),
-                FilledButton.tonal(
-                  onPressed: enabled && remaining > 0 ? onSelect : null,
-                  child: const Text('Chọn vé'),
-                ),
-              ],
-            ),
           ],
         ),
       ),
@@ -363,23 +418,23 @@ class _TicketTypeCard extends StatelessWidget {
   }
 }
 
-class _EventNotFoundPage extends StatelessWidget {
-  const _EventNotFoundPage();
+class _DetailsStatusPage extends StatelessWidget {
+  const _DetailsStatusPage({required this.child});
+
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Chi tiết sự kiện')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.x5),
-          child: AppEmptyState(
-            icon: Icons.event_busy_outlined,
-            title: 'Không tìm thấy sự kiện',
-            description:
-                'Sự kiện này không có trong danh sách minh họa hiện tại.',
-            actionLabel: 'Về khám phá',
-            onAction: () => context.go('/discovery'),
+      appBar: AppBar(
+        title: const Text('Chi tiết sự kiện'),
+        leading: BackButton(onPressed: () => _returnToDiscovery(context)),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.x5),
+            child: child,
           ),
         ),
       ),
@@ -387,37 +442,11 @@ class _EventNotFoundPage extends StatelessWidget {
   }
 }
 
-class _DetailsLoadingPage extends StatelessWidget {
-  const _DetailsLoadingPage();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(body: Center(child: CircularProgressIndicator()));
-  }
-}
-
-class _DetailsErrorPage extends StatelessWidget {
-  const _DetailsErrorPage({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Chi tiết sự kiện')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.x5),
-          child: AppEmptyState(
-            icon: Icons.error_outline,
-            title: 'Chưa tải được sự kiện',
-            description: 'Đã có lỗi khi đọc thông tin sự kiện mẫu.',
-            actionLabel: 'Thử lại',
-            onAction: onRetry,
-          ),
-        ),
-      ),
-    );
+void _returnToDiscovery(BuildContext context) {
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    context.go('/discovery');
   }
 }
 
