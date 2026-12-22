@@ -284,4 +284,23 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'registration rejects mismatched passwords before contacting Supabase',
+    (tester) async {
+      final client = _UnusedClient();
+      await tester.pumpWidget(MaterialApp(home: SignInPage(client: client)));
+      await tester.tap(find.text('Chưa có tài khoản? Đăng ký'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextField);
+      expect(fields, findsNWidgets(3));
+      await tester.enterText(fields.at(0), 'person@example.com');
+      await tester.enterText(fields.at(1), 'password123');
+      await tester.enterText(fields.at(2), 'different123');
+      await tester.ensureVisible(find.byType(FilledButton));
+      await tester.tap(find.byType(FilledButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Mật khẩu nhập lại không khớp.'), findsOneWidget);
+    },
+  );
 }

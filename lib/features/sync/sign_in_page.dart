@@ -13,6 +13,7 @@ class SignInPage extends StatefulWidget {
 class _SignInPageState extends State<SignInPage> {
   final email = TextEditingController();
   final password = TextEditingController();
+  final confirmPassword = TextEditingController();
   bool registering = false;
   bool pending = false;
   bool hidden = true;
@@ -23,6 +24,7 @@ class _SignInPageState extends State<SignInPage> {
   void dispose() {
     email.dispose();
     password.dispose();
+    confirmPassword.dispose();
     super.dispose();
   }
 
@@ -44,6 +46,10 @@ class _SignInPageState extends State<SignInPage> {
           error = 'Mật khẩu cần ít nhất 8 ký tự.';
           return;
         }
+        if (password.text != confirmPassword.text) {
+          error = 'Mật khẩu nhập lại không khớp.';
+          return;
+        }
         final result = await widget.client.auth.signUp(
           email: address,
           password: password.text,
@@ -51,6 +57,7 @@ class _SignInPageState extends State<SignInPage> {
         if (mounted && result.session == null) {
           registering = false;
           password.clear();
+          confirmPassword.clear();
           notice = 'Kiểm tra email để xác nhận tài khoản, sau đó quay lại đây để đăng nhập.';
         }
       } else {
@@ -159,6 +166,20 @@ class _SignInPageState extends State<SignInPage> {
                     ),
                   ),
                 ),
+                if (registering) ...[
+                  const SizedBox(height: 18),
+                  TextField(
+                    controller: confirmPassword,
+                    enabled: !pending,
+                    obscureText: hidden,
+                    autofillHints: const [AutofillHints.newPassword],
+                    onSubmitted: (_) => submit(),
+                    decoration: const InputDecoration(
+                      labelText: 'Nhập lại mật khẩu',
+                      prefixIcon: Icon(Icons.lock_outline_rounded),
+                    ),
+                  ),
+                ],
                 if (error != null || notice != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 16),
@@ -195,6 +216,7 @@ class _SignInPageState extends State<SignInPage> {
                       : () => setState(() {
                           registering = !registering;
                           password.clear();
+                          confirmPassword.clear();
                           error = notice = null;
                         }),
                   child: Text(
