@@ -122,9 +122,14 @@ class _Session extends ConsumerStatefulWidget {
   ConsumerState<_Session> createState() => _SessionState();
 }
 
+@visibleForTesting
+bool missingSyncTable(PostgrestException error) =>
+    error.code == 'PGRST205' || error.code == '42P01';
+
 class _SessionState extends ConsumerState<_Session> {
   late final router = createRouter(account: widget.account);
   late final RealtimeChannel channel;
+  RealtimeChannel? legacyChannel;
   late final AppLifecycleListener lifecycle;
   late final Timer timer;
   final _events = <String, Map<String, dynamic>>{};
@@ -135,6 +140,8 @@ class _SessionState extends ConsumerState<_Session> {
   bool _userPending = false;
   bool _checking = false;
   bool _hasBaseline = false;
+  bool _legacyMode = false;
+  String? _legacyRevision;
 
   @override
   void initState() {
@@ -225,6 +232,7 @@ class _SessionState extends ConsumerState<_Session> {
   Future<void> _drain() async {
     if (_checking || !mounted) return;
     _checking = true;
+    var switchedToLegacy = false;
     try {
       while (mounted &&
           (_fullPending || _userPending || _pendingEvents.isNotEmpty)) {
@@ -234,6 +242,18 @@ class _SessionState extends ConsumerState<_Session> {
         _fullPending = false;
         _userPending = false;
         _pendingEvents.clear();
+        if (_legacyMode) {
+          final row = await widget.client
+              .from('eh_sync')
+              .select('revision')
+              .single();
+          final value = row['revision'] as String;
+          if (mounted && value != _legacyRevision) {
+            _legacyRevision = value;
+            refreshData(ref);
+          }
+          continue;
+        }
         if (full) {
           const size = 500;
           for (var offset = 0; ; offset += size) {
@@ -277,12 +297,33 @@ class _SessionState extends ConsumerState<_Session> {
           refreshData(ref);
         }
       }
-    } catch (_) {
-      // Keep a full retry pending. The timer, resume or reconnect will retry.
+    } catch (error) {
+      if (!mounted) return;
+      // Older deployments still use the single marker until migration.
+      if (!_legacyMode &&
+          error is PostgrestException &&
+          missingSyncTable(error)) {
+        _legacyMode = true;
+        switchedToLegacy = true;
+        widget.client.removeChannel(channel);
+        legacyChannel = widget.client
+            .channel('eventhub-legacy-${widget.account.id}')
+            .onPostgresChanges(
+              event: PostgresChangeEvent.update,
+              schema: 'public',
+              table: 'eh_sync',
+              callback: (_) => _check(),
+            )
+            .subscribe((status, error) {
+              if (status == RealtimeSubscribeStatus.subscribed) _check();
+            });
+      }
+      // A reconnect, resume or timer retries transient errors.
       _fullPending = true;
       _userPending = true;
     } finally {
       _checking = false;
+      if (switchedToLegacy) _schedule();
     }
   }
 
@@ -292,6 +333,8 @@ class _SessionState extends ConsumerState<_Session> {
     timer.cancel();
     _debounce?.cancel();
     widget.client.removeChannel(channel);
+    final legacy = legacyChannel;
+    if (legacy != null) widget.client.removeChannel(legacy);
     router.dispose();
     super.dispose();
   }

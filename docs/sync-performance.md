@@ -40,3 +40,5 @@ Các thông số kết nối như `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE` ph�
 ## Chuyển đổi
 
 Migration mới ngừng cập nhật `eh_sync` cũ; các bản web hoặc app cũ sẽ không nhận được thay đổi mới qua Realtime hoặc kiểm tra 30 giây. Cần phối hợp cập nhật tất cả client với migration; giữ nguyên bảng cũ chỉ để phục vụ kế hoạch hoàn tác, không tự duy trì khả năng đồng bộ cho bản cũ. Sau chuyển đổi cần kiểm thử web, Android, nhiều tài khoản và mất/kết nối lại trên Supabase thật. Marker `ever_public` giữ ID và các phiên bản ngẫu nhiên của sự kiện từng công khai để gửi thay đổi khi sự kiện bị gỡ xuất bản; marker bản nháp chưa từng công khai theo RLS của sự kiện. Marker người dùng chỉ hiển thị cho chính người đó.
+
+Khi máy chủ chưa có bảng đồng bộ mới, client có chế độ dự phòng sử dụng `eh_sync` cũ; nếu chỉ gặp lỗi quyền hoặc lỗi mạng thì không tự chuyển chế độ. Sau khi áp dụng migration, khởi động lại client đang chạy ở chế độ dự phòng để dùng marker theo sự kiện.

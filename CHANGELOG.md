@@ -2,6 +2,48 @@
 
 Ghi kết quả theo từng task, mới nhất ở trên. Chỉ đánh dấu hoàn thành khi có kết quả kiểm thử; nêu rõ phần chưa thực hiện và các giới hạn còn lại.
 
+## [DEMO-VIDEO] - 2026-12-22
+
+**Trạng thái:** Hoàn thành bản quay demo có phụ đề; còn giới hạn bên dưới.
+
+### Hoàn thành
+
+- Ghi hình trực tiếp web và máy ảo Android: biểu mẫu đăng ký, khám phá, đặt vé mô phỏng, ví, QR, check-in thủ công và các màn hình quản trị.
+- Quay tạo, chỉnh sửa, chuyển nháp và xuất bản sự kiện `QA Video Demo 20261222`; xuất video tổng hợp MP4 và phụ đề tiếng Việt trên máy cục bộ.
+- Tạo một đơn vé miễn phí mô phỏng cho sự kiện minh họa và check-in vé đó; các dữ liệu demo này vẫn nằm trong Supabase.
+
+### Kiểm thử
+
+- Đối chiếu hình ảnh thực tế: đơn vé thành công, check-in lần đầu, từ chối check-in trùng, sự kiện QA chuyển nháp và xuất bản lại.
+- Kiểm tra video MP4 giải mã được; bộ Flutter chạy tuần tự đạt 81 bài trước thay đổi bảo vệ khi đóng màn hình.
+
+### Giới hạn và ghi chú
+
+- Video không có lời thoại. Chưa quay đầy đủ đăng ký thành công, khôi phục mật khẩu hoặc quét QR bằng camera thật. Thanh toán và doanh thu trong sản phẩm là mô phỏng.
+- Video nằm ngoài repository; không đưa mã đăng nhập hoặc dữ liệu phiên vào Git. Migration đồng bộ theo sự kiện chưa được áp dụng.
+
+## [UI-HEADER] - 2026-12-22
+
+**Trạng thái:** Hoàn thành phần giao diện thanh menu.
+
+### Hoàn thành
+
+- Dùng chung logo EventHub giữa thanh menu và dashboard quản trị; bố trí lại thao tác quản trị và đăng xuất theo độ rộng màn hình.
+- Bỏ nút mở bộ giao diện khỏi menu; trang xem thử vẫn truy cập được qua đường dẫn dành cho phát triển.
+- Hoàn thiện thanh điều hướng và nút đăng xuất trên màn hình điện thoại, giữ vùng an toàn và trạng thái mục đang chọn.
+- Cho phép ứng dụng dùng lại `eh_sync` khi Supabase chưa có bảng đồng bộ mới; không áp dụng migration.
+
+### Kiểm thử
+
+- Kiểm thử điều hướng, tài khoản và dashboard: 26 bài đạt; kiểm thử logo và menu sau thay đổi cuối: 5 bài đạt.
+- Kiểm tra trực quan bản web mô phỏng ở kích thước 1440 × 900 và 390 × 844; dựng APK Android debug thành công.
+- Sau chỉnh sửa mobile, các kiểm thử điều hướng, tổ chức và tài khoản chạy thành công; kiểm thử cơ chế nhận biết bảng đồng bộ thiếu và APK debug được dựng lại.
+- Cài bản Android kết nối Supabase lên máy ảo Android 16, xem trực tiếp Khám phá, Vé của tôi và Ban tổ chức; tài khoản và dữ liệu hiện có vẫn hiển thị.
+
+### Giới hạn và ghi chú
+
+- Chưa kiểm tra trên điện thoại thật; bản web xem thử sử dụng dữ liệu mô phỏng cục bộ. Chưa kiểm thử đầu cuối sự kiện Realtime sau khi chuyển sang cơ chế dự phòng.
+
 ## [FULL-05] - 2026-12-22
 
 **Trạng thái:** Một phần; check-in mô phỏng trực tuyến.

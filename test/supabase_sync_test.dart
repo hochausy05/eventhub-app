@@ -8,6 +8,7 @@ import 'package:eventhub_app/features/discovery/data/repositories/mock_event_rep
 import 'package:eventhub_app/features/discovery/presentation/providers/event_providers.dart';
 import 'package:eventhub_app/features/organizer/presentation/providers/organizer_providers.dart';
 import 'package:eventhub_app/features/sync/account.dart';
+import 'package:eventhub_app/features/sync/cloud_app.dart';
 import 'package:eventhub_app/features/sync/cloud_repositories.dart';
 import 'package:eventhub_app/features/sync/event_codec.dart';
 import 'package:eventhub_app/features/sync/sign_in_page.dart';
@@ -68,6 +69,30 @@ void main() {
     'qr_payload': 'eventhub-demo:v1:test',
     'created_at': receipt['created_at'],
   };
+
+  test(
+    'legacy fallback only treats missing sync tables as a schema mismatch',
+    () {
+      expect(
+        missingSyncTable(
+          const PostgrestException(message: 'missing', code: 'PGRST205'),
+        ),
+        isTrue,
+      );
+      expect(
+        missingSyncTable(
+          const PostgrestException(message: 'missing', code: '42P01'),
+        ),
+        isTrue,
+      );
+      expect(
+        missingSyncTable(
+          const PostgrestException(message: 'forbidden', code: '42501'),
+        ),
+        isFalse,
+      );
+    },
+  );
 
   test('published catalog reads nested availability without counting the wallet twice', () async {
     final row = encodeEvent(source);

@@ -108,14 +108,14 @@ specs/                   # Đặc tả, kế hoạch và các bước kiểm tra
 - Khám phá và Vé của tôi dành cho tất cả tài khoản. Ban tổ chức dành cho tài khoản có quyền.
 - Material 3, light theme Indigo và locale tiếng Việt.
 - Component dùng chung: nút, trường nhập, chip danh mục, tiêu đề mục, thẻ sự kiện và trạng thái trống.
-- Trong bản debug, chạm biểu tượng bảng màu trên thanh tiêu đề để mở trang xem trước design system. Lối tắt và trang xem trước không có trong bản release.
+- Trong bản debug, trang xem trước design system có thể mở qua đường dẫn `/__debug/design-system`; thanh menu không hiển thị nút mở trang này. Trang xem trước không có trong bản release.
 - Có 8 sự kiện mẫu hư cấu, được dùng cho cả hai chế độ.
 - Giờ bắt đầu của các sự kiện mẫu cố định từ 12/12/2026 đến 13/03/2027 theo UTC. Danh sách sắp diễn ra chỉ gồm sự kiện chưa bắt đầu. Nếu danh sách trống, tạo và xuất bản sự kiện mới với lịch tương lai.
 - Trong chế độ cục bộ, dùng menu vai trò trên thanh tiêu đề để chọn **Ban tổ chức · Demo** hoặc **Người tham dự · Demo**. Ban tổ chức có thể tạo bản nháp, chỉnh sửa, xuất bản và xem thống kê mô phỏng cho sự kiện của mình. Giá và sức chứa được đặt khi tạo.
 - Homepage hỗ trợ tìm kiếm (không phân biệt dấu/hoa thường), lọc danh mục, xem sự kiện nổi bật và mở chi tiết.
 - Có thể chọn một loại vé, đặt 1–4 vé mô phỏng, xem tổng tiền VND và xác nhận đơn miễn phí hoặc trả phí. Không phát sinh thanh toán thực tế.
-- Sự kiện, đơn và vé nằm trong Supabase khi đăng nhập. Riêng chế độ cục bộ dùng `shared_preferences`. Ví hiển thị vé mới trước. QR được tạo ngoại tuyến và giữ nguyên sau khi mở lại ứng dụng.
-- QR chỉ là mã trình diễn, không được máy chủ xác minh và không chứng minh quyền vào sự kiện.
+- Sự kiện, đơn và vé nằm trong Supabase khi đăng nhập; chế độ cục bộ dùng `shared_preferences`. Ví hiển thị vé mới trước. Mã QR ở chế độ đồng bộ do máy chủ cấp và được lưu cùng vé.
+- Máy chủ kiểm tra mã khi check-in trực tuyến và chặn lượt trùng. QR vẫn chỉ dùng cho demo, có thể bị sao chép và không xác thực danh tính.
 
 ## Chỉnh sửa dữ liệu sự kiện demo
 
