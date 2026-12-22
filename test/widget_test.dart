@@ -2,6 +2,7 @@ import 'package:eventhub_app/app/router/app_router.dart';
 import 'package:eventhub_app/app/app.dart';
 import 'package:eventhub_app/app/theme/app_theme.dart';
 import 'package:eventhub_app/core/widgets/app_button.dart';
+import 'package:eventhub_app/core/widgets/eventhub_brand.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +21,9 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: EventHubApp()));
 
     expect(find.text('EventHub'), findsOneWidget);
+    expect(find.byType(EventHubBrand), findsOneWidget);
+    expect(find.byIcon(Icons.local_activity_rounded), findsOneWidget);
+    expect(find.byTooltip('Xem bộ giao diện'), findsNothing);
     expect(find.text('Khám phá sự kiện'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('discovery-search-field')),
@@ -46,7 +50,8 @@ void main() {
     appRouter.go('/discovery');
     await tester.pumpWidget(const ProviderScope(child: EventHubApp()));
 
-    await tester.tap(find.byTooltip('Xem bộ giao diện'));
+    expect(find.byTooltip('Xem bộ giao diện'), findsNothing);
+    appRouter.go('/__debug/design-system');
     await tester.pumpAndSettle();
 
     expect(find.text('Bộ giao diện EventHub'), findsOneWidget);
@@ -153,7 +158,7 @@ void main() {
 
     appRouter.go('/discovery');
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Xem bộ giao diện'));
+    appRouter.go('/__debug/design-system');
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 

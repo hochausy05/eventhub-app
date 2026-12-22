@@ -1,3 +1,5 @@
+import 'package:eventhub_app/core/theme/app_colors.dart';
+import 'package:eventhub_app/core/widgets/eventhub_brand.dart';
 import 'package:eventhub_app/features/sync/account.dart';
 import 'package:eventhub_app/features/checkin/checkin_page.dart';
 import 'package:eventhub_app/features/admin/presentation/admin_page.dart';
@@ -139,20 +141,56 @@ class _MainNavigationShell extends ConsumerWidget {
     final account = ref.watch(accountProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('EventHub'),
+        toolbarHeight: 68,
+        titleSpacing: 20,
+        backgroundColor: AppColors.surface,
+        shape: const Border(bottom: BorderSide(color: AppColors.border)),
+        title: const EventHubBrand(iconSize: 36, fontSize: 20),
+        actionsPadding: const EdgeInsets.only(right: 16),
         actions: [
           if (kIsWeb && (account?.isAdmin ?? true))
-            IconButton(
-              tooltip: 'Về trang quản trị',
-              onPressed: () => context.go('/admin'),
-              icon: const Icon(Icons.dashboard_outlined),
-            ),
+            if (MediaQuery.sizeOf(context).width >= 600)
+              TextButton.icon(
+                onPressed: () => context.go('/admin'),
+                icon: const Icon(Icons.dashboard_outlined, size: 20),
+                label: const Text('Quản trị'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.deepIndigo,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  minimumSize: const Size(0, 44),
+                ),
+              )
+            else
+              IconButton(
+                tooltip: 'Về trang quản trị',
+                onPressed: () => context.go('/admin'),
+                icon: const Icon(Icons.dashboard_outlined),
+              ),
           if (account != null)
-            IconButton(
-              tooltip: 'Đăng xuất',
-              onPressed: account.signOut,
-              icon: const Icon(Icons.logout_rounded),
-            )
+            if (MediaQuery.sizeOf(context).width >= 600)
+              Tooltip(
+                message: 'Đăng xuất',
+                child: TextButton.icon(
+                  onPressed: account.signOut,
+                  icon: const Icon(Icons.logout_rounded, size: 20),
+                  label: const Text('Đăng xuất'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.secondaryText,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    minimumSize: const Size(0, 44),
+                  ),
+                ),
+              )
+            else
+              IconButton.filledTonal(
+                tooltip: 'Đăng xuất',
+                onPressed: account.signOut,
+                style: IconButton.styleFrom(
+                  foregroundColor: AppColors.deepIndigo,
+                  backgroundColor: AppColors.softIndigo,
+                ),
+                icon: const Icon(Icons.logout_rounded, size: 21),
+              )
           else
             PopupMenuButton<DemoRole>(
               tooltip: role == DemoRole.attendee
@@ -162,6 +200,7 @@ class _MainNavigationShell extends ConsumerWidget {
                 role == DemoRole.attendee
                     ? Icons.person_outline
                     : Icons.business_outlined,
+                color: AppColors.deepIndigo,
               ),
               onSelected: (selected) {
                 ref.read(demoRoleProvider.notifier).select(selected);
@@ -178,41 +217,61 @@ class _MainNavigationShell extends ConsumerWidget {
                 ),
               ],
             ),
-          if (kDebugMode)
-            IconButton(
-              tooltip: 'Xem bộ giao diện',
-              onPressed: () => context.push('/__debug/design-system'),
-              icon: const Icon(Icons.palette_outlined),
-            ),
         ],
       ),
       body: navigationShell,
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: NavigationBar(
-          selectedIndex: navigationShell.currentIndex,
-          onDestinationSelected: (index) => navigationShell.goBranch(
-            index,
-            initialLocation: index == navigationShell.currentIndex,
-          ),
-          destinations: [
-            const NavigationDestination(
-              icon: Icon(Icons.explore_outlined),
-              selectedIcon: Icon(Icons.explore),
-              label: 'Khám phá',
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.border)),
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x0A0F172A),
+              blurRadius: 14,
+              offset: Offset(0, -3),
             ),
-            const NavigationDestination(
-              icon: Icon(Icons.confirmation_num_outlined),
-              selectedIcon: Icon(Icons.confirmation_num),
-              label: 'Vé của tôi',
-            ),
-            if (account?.canOrganize ?? true)
-              const NavigationDestination(
-                icon: Icon(Icons.event_available_outlined),
-                selectedIcon: Icon(Icons.event_available),
-                label: 'Ban tổ chức',
-              ),
           ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: NavigationBarTheme(
+            data: NavigationBarTheme.of(context).copyWith(
+              iconTheme: WidgetStateProperty.resolveWith(
+                (states) => IconThemeData(
+                  color: states.contains(WidgetState.selected)
+                      ? AppColors.deepIndigo
+                      : AppColors.secondaryText,
+                  size: 23,
+                ),
+              ),
+              indicatorShape: const StadiumBorder(),
+            ),
+            child: NavigationBar(
+              selectedIndex: navigationShell.currentIndex,
+              onDestinationSelected: (index) => navigationShell.goBranch(
+                index,
+                initialLocation: index == navigationShell.currentIndex,
+              ),
+              destinations: [
+                const NavigationDestination(
+                  icon: Icon(Icons.explore_outlined),
+                  selectedIcon: Icon(Icons.explore),
+                  label: 'Khám phá',
+                ),
+                const NavigationDestination(
+                  icon: Icon(Icons.confirmation_num_outlined),
+                  selectedIcon: Icon(Icons.confirmation_num),
+                  label: 'Vé của tôi',
+                ),
+                if (account?.canOrganize ?? true)
+                  const NavigationDestination(
+                    icon: Icon(Icons.event_available_outlined),
+                    selectedIcon: Icon(Icons.event_available),
+                    label: 'Ban tổ chức',
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );

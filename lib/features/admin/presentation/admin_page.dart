@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:eventhub_app/core/widgets/eventhub_brand.dart';
+
 import 'package:eventhub_app/features/sync/account.dart';
 import 'package:eventhub_app/features/sync/refresh.dart';
 
@@ -268,40 +270,7 @@ class _Sidebar extends ConsumerWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(9, 30, 0, 40),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 37,
-                          height: 37,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(11),
-                            gradient: const LinearGradient(
-                              colors: [Color(0xff7661fd), brand],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                          ),
-                          child: Transform.rotate(
-                            angle: -.25,
-                            child: const Icon(
-                              Icons.local_activity_rounded,
-                              size: 25,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Flexible(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              'EventHub',
-                              style: label(23, weight: FontWeight.w800),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                    child: const EventHubBrand(),
                   ),
                   Padding(
                     padding: const EdgeInsets.only(left: 14, bottom: 12),
