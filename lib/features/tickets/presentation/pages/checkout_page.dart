@@ -1,4 +1,3 @@
-import 'package:eventhub_app/features/sync/refresh.dart';
 import 'package:uuid/uuid.dart';
 import 'package:eventhub_app/features/discovery/presentation/providers/event_providers.dart';
 import 'package:eventhub_app/core/providers/current_time_provider.dart';
@@ -61,7 +60,9 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             now: ref.read(currentTimeProvider)(),
           );
       if (!mounted) return;
-      refreshData(ref);
+      ref.invalidate(eventByIdProvider(event.id));
+      ref.invalidate(bookingsProvider);
+      ref.invalidate(myTicketsProvider);
       context.go(
         '/booking-confirmation/${booking.id}',
         extra: ConfirmationArgs(booking: booking, event: event),

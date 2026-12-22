@@ -1,0 +1,3 @@
+insert into auth.users select ('00000000-0000-0000-0000-' || lpad(i::text,12,'0'))::uuid from generate_series(1,64) i;
+insert into public.eh_events(id,organizer_id,organizer_name,title,summary,description,category,venue_name,address,city,starts_at,ends_at,status) select 'bench-'||i,'bench-owner','Bench','Bench','Bench','Bench','technology','Bench','Bench','Bench',now()+interval '10 days',now()+interval '11 days','published' from generate_series(1,100) i;
+insert into public.eh_ticket_types(id,event_id,name,price_vnd,capacity) select 'type-'||i,'bench-'||i,'Bench',120000,1000000 from generate_series(1,100) i;

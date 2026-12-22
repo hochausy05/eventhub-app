@@ -41,6 +41,7 @@ dependencies:
   supabase_flutter: 2.18.5
   uuid: 4.6.0
   qr_flutter: ^4.1.0
+  mobile_scanner: 7.5.1
 
 dev_dependencies:
   http: 1.7.0

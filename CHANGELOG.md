@@ -1,6 +1,25 @@
-﻿# Nhật ký thay đổi — EventHub
+# Nhật ký thay đổi — EventHub
 
 Ghi kết quả theo từng task, mới nhất ở trên. Chỉ đánh dấu hoàn thành khi có kết quả kiểm thử; nêu rõ phần chưa thực hiện và các giới hạn còn lại.
+
+## [FULL-05] - 2026-12-22
+
+**Trạng thái:** Một phần; check-in mô phỏng trực tuyến.
+
+### Hoàn thành
+
+- Thêm màn hình quét QR và nhập mã dự phòng cho admin và ban tổ chức; máy chủ kiểm tra quyền, sự kiện, trạng thái vé và ngăn ghi nhận trùng.
+- Hiển thị số vé đã check-in trên dashboard và trạng thái vé trong ví. Áp dụng migration check-in cho dự án Supabase đang dùng.
+
+### Kiểm thử
+
+- Kiểm thử SQL trong giao dịch rollback: quyền admin, ban tổ chức, người tham dự, mã sai, sai sự kiện và check-in lặp.
+- Đặt một vé QA trên web và một vé trên Android; quét camera giả lập web thành công, quét lại bị chặn; nhập mã vé thứ hai trên Android thành công; dashboard và ví hiển thị hai lượt.
+- `flutter analyze --no-pub` không báo lỗi; bộ Flutter đạt 80/80 sau thay đổi cuối cùng. Android debug build và camera preview trên máy ảo thành công.
+
+### Giới hạn và ghi chú
+
+- Chưa kiểm thử quét bằng camera thật trên điện thoại, iOS hoặc thử tải đồng thời. QR là mã demo có thể bị sao chép, không phải xác thực danh tính hoặc thanh toán. Không đánh dấu FULL-05 hoàn thành cho môi trường thực tế.
 
 ## [SYNC-01] - 2026-12-14
 

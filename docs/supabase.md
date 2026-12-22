@@ -58,3 +58,15 @@ Bản đồng bộ cần mạng. Lệnh `flutter run --dart-define=EVENTHUB_LOCA
 - `eh_save_event` kiểm tra vai trò và chủ sở hữu. `eh_book_event` tính tổng tiền theo giá máy chủ, khóa loại vé và ghi đơn cùng từng vé trong một giao dịch. Dùng lại mã yêu cầu khi thử lại cùng số lượng trong cùng màn hình đặt vé. Nếu mất kết nối khi gửi, kiểm tra ví trước khi tạo đơn mới.
 - Realtime chỉ phát mã thay đổi của `eh_sync`. Ứng dụng đọc lại dữ liệu theo chính sách RLS. Sau khi đổi quyền nhân sự, cần đăng nhập lại. Các thao tác ghi từ ứng dụng phải đi qua hai hàm trên để cập nhật mã thay đổi.
 - Chưa triển khai thanh toán thật, kiểm soát vào cửa hay gửi email bằng tên miền riêng. Trước khi mở đăng ký rộng rãi, cấu hình địa chỉ trang đích xác nhận và dịch vụ SMTP phù hợp cho dự án.
+
+## Check-in mô phỏng
+
+Migration `supabase/migrations/20261222094927_eventhub_checkin.sql` bổ sung bảng check-in và RPC cho admin hoặc ban tổ chức sở hữu sự kiện. Chỉ áp dụng một lần sau migration đồng bộ; kiểm tra lịch sử migration trước khi triển khai sang dự án khác. Kiểm thử bằng `supabase/tests/eventhub_checkin.sql`; bài kiểm thử dùng giao dịch rollback.
+
+QR vé là mã mang quyền sử dụng và có thể bị sao chép. Lượt quét đầu tiên được ghi trên máy chủ, lượt tiếp theo bị báo trùng; không coi đây là xác thực danh tính hoặc kiểm soát ra vào cho sự kiện thật. Không dùng chế độ cục bộ để check-in.
+
+Ở dự án hiện tại `orjrelpvyicjagopsylf`, migration đồng bộ ban đầu được MCP ghi với phiên bản `20261222082111`, khác tên tệp gốc `20261214142556`. Cần đối chiếu và xử lý lịch sử migration trước khi dùng `supabase db push`; không áp dụng lại lược đồ đã tồn tại.
+
+## Đồng bộ theo sự kiện (đã chuẩn bị)
+
+Xem [báo cáo kiểm thử và hướng dẫn chuyển đổi](sync-performance.md). Migration `20261222120000_eventhub_per_event_sync.sql` và client tương ứng cần được triển khai đồng thời; các client cũ vẫn đọc `eh_sync` sẽ ngừng tự đồng bộ khi migration có hiệu lực. Kiểm thử SQL `supabase/tests/eventhub_sync.sql` hiện cần chạy sau migration mới.

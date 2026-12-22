@@ -1,4 +1,5 @@
 import 'package:eventhub_app/features/sync/account.dart';
+import 'package:eventhub_app/features/checkin/checkin_page.dart';
 import 'package:eventhub_app/features/admin/presentation/admin_page.dart';
 import 'package:eventhub_app/features/discovery/presentation/pages/discovery_page.dart';
 import 'package:eventhub_app/features/discovery/presentation/pages/event_details_page.dart';
@@ -22,8 +23,11 @@ GoRouter createRouter({CloudAccount? account}) => GoRouter(
       ? '/admin'
       : '/discovery',
   redirect: (context, state) {
-    if (account == null) return null;
     final path = state.uri.path;
+    if (path == '/check-in' && !(account?.canOrganize ?? false)) {
+      return '/discovery';
+    }
+    if (account == null) return null;
     if ((path.startsWith('/admin') && !account.isAdmin) ||
         (path.startsWith('/organizer') && !account.canOrganize)) {
       return '/discovery';
@@ -72,6 +76,10 @@ GoRouter createRouter({CloudAccount? account}) => GoRouter(
       path: '/events/:eventId',
       builder: (context, state) =>
           EventDetailsPage(eventId: state.pathParameters['eventId']!),
+    ),
+    GoRoute(
+      path: '/check-in',
+      builder: (context, state) => const CheckInPage(),
     ),
     GoRoute(
       path: '/checkout',

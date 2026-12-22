@@ -29,12 +29,12 @@ begin
     or has_table_privilege('authenticated','public.eh_ticket_types','UPDATE')
     or has_function_privilege('anon','public.eh_book_event(text,text,integer,integer,uuid)','EXECUTE')
     then raise exception 'unexpected privileges'; end if;
-  select revision into strict initial_revision from public.eh_sync;
   e := jsonb_build_object('id',event_key,'title','Test','summary','Summary','description','Details',
     'category','music','venue_name','Stage','address','Venue','city','Da Nang',
     'starts_at',now()+interval '7 days','ends_at',now()+interval '8 days','status','draft',
     'ticket_types',jsonb_build_array(jsonb_build_object('id',type_key,'name','Test','price_vnd',120000,'capacity',2)));
   perform public.eh_save_event(e,true);
+  select booking_revision into strict initial_revision from public.eh_event_sync where event_id=event_key;
   perform set_config('request.jwt.claim.sub',current_setting('eh.buyer'),true);
   if exists(select from public.eh_events where id=event_key) or exists(select from public.eh_staff)
     or exists(select from public.eh_ticket_types where id=type_key)
@@ -73,7 +73,7 @@ begin
   perform set_config('request.jwt.claim.sub',current_setting('eh.staff'),true);
   if (select sum(total_vnd) from public.eh_bookings where event_id=event_key) is distinct from 240000
     or exists(select from public.eh_tickets where event_id=event_key)
-    or (select revision from public.eh_sync) is not distinct from initial_revision
+    or (select booking_revision from public.eh_event_sync where event_id=event_key) is not distinct from initial_revision
     then raise exception 'admin report, QR privacy or revision failed'; end if;
 end $$;
 rollback;

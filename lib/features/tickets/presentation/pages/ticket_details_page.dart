@@ -1,4 +1,6 @@
 import 'package:eventhub_app/core/theme/app_colors.dart';
+import 'package:eventhub_app/features/checkin/checkin_gateway.dart';
+import 'package:eventhub_app/features/sync/account.dart';
 import 'package:eventhub_app/core/theme/app_spacing.dart';
 import 'package:eventhub_app/core/widgets/app_empty_state.dart';
 import 'package:eventhub_app/features/discovery/presentation/providers/event_providers.dart';
@@ -57,6 +59,13 @@ class TicketDetailsPage extends ConsumerWidget {
                   ),
                 );
               }
+              final checked =
+                  ref
+                      .watch(checkInRecordsProvider)
+                      .value
+                      ?.any((row) => row.ticketId == ticket.id) ??
+                  false;
+              final cloud = ref.watch(accountProvider) != null;
               final eventAsync = ref.watch(eventByIdProvider(ticket.eventId));
               final event = eventAsync.value;
               final eventTitle =
@@ -124,8 +133,10 @@ class TicketDetailsPage extends ConsumerWidget {
                             Text(
                               'Đơn mô phỏng · ${formatVnd(booking.totalVnd)}',
                             ),
-                          const Text(
-                            'Vé mô phỏng',
+                          Text(
+                            checked
+                                ? 'Đã check-in · Vé mô phỏng'
+                                : 'Vé mô phỏng',
                             style: TextStyle(color: AppColors.primary),
                           ),
                         ],
@@ -169,8 +180,10 @@ class TicketDetailsPage extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: AppSpacing.x2),
-                          const Text(
-                            'Mã QR chỉ dùng để trình diễn. Không có xác thực vào cổng.',
+                          Text(
+                            cloud
+                                ? 'Mã dùng cho check-in mô phỏng trực tuyến; không chứng minh thanh toán thật.'
+                                : 'Mã QR chỉ dùng để trình diễn. Không có xác thực vào cổng.',
                             textAlign: TextAlign.center,
                           ),
                         ],

@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:eventhub_app/app/app.dart';
+import 'package:eventhub_app/features/checkin/checkin_gateway.dart';
 import 'package:eventhub_app/app/router/app_router.dart';
 import 'package:eventhub_app/app/theme/app_theme.dart';
 import 'package:eventhub_app/features/discovery/presentation/providers/event_providers.dart';
 import 'package:eventhub_app/features/sync/account.dart';
 import 'package:eventhub_app/features/sync/cloud_repositories.dart';
 import 'package:eventhub_app/features/sync/refresh.dart';
+import 'package:eventhub_app/features/organizer/presentation/providers/organizer_providers.dart';
 import 'package:eventhub_app/features/sync/sign_in_page.dart';
 import 'package:eventhub_app/features/tickets/presentation/providers/booking_providers.dart';
 import 'package:flutter/material.dart';
@@ -99,6 +101,9 @@ class _CloudAppState extends State<CloudApp> {
         return ProviderScope(
           overrides: [
             accountProvider.overrideWithValue(identity),
+            checkInGatewayProvider.overrideWithValue(
+              CloudCheckInGateway(client),
+            ),
             eventRepositoryProvider.overrideWithValue(CloudEvents(client)),
             bookingRepositoryProvider.overrideWithValue(CloudBookings(client)),
           ],
@@ -122,21 +127,43 @@ class _SessionState extends ConsumerState<_Session> {
   late final RealtimeChannel channel;
   late final AppLifecycleListener lifecycle;
   late final Timer timer;
-  String? revision;
-  bool checking = false;
+  final _events = <String, Map<String, dynamic>>{};
+  Map<String, dynamic>? _user;
+  final _pendingEvents = <String>{};
+  Timer? _debounce;
+  bool _fullPending = false;
+  bool _userPending = false;
+  bool _checking = false;
+  bool _hasBaseline = false;
 
   @override
   void initState() {
     super.initState();
-    // Only a random revision travels over Realtime. RLS filters the re-fetch.
+    // Realtime signals marker changes; read current revisions under RLS.
     channel = widget.client
         .channel('eventhub-${widget.account.id}')
         .onPostgresChanges(
-          event: PostgresChangeEvent.update,
+          event: PostgresChangeEvent.all,
           schema: 'public',
-          table: 'eh_sync',
-          callback: (change) =>
-              _update(change.newRecord['revision'] as String?),
+          table: 'eh_event_sync',
+          callback: (change) {
+            final id = change.newRecord['event_id'] as String?;
+            if (id != null) _queueEvent(id);
+          },
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'eh_user_sync',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: widget.account.id,
+          ),
+          callback: (_) {
+            _userPending = true;
+            _schedule();
+          },
         )
         .subscribe((status, error) {
           if (status == RealtimeSubscribeStatus.subscribed) _check();
@@ -146,26 +173,116 @@ class _SessionState extends ConsumerState<_Session> {
     _check();
   }
 
-  void _update(String? value) {
-    if (!mounted || value == null || value == revision) return;
-    revision = value;
-    refreshData(ref);
+  void _queueEvent(String id) {
+    _pendingEvents.add(id);
+    _schedule();
   }
 
-  Future<void> _check() async {
-    if (checking || !mounted) return;
-    checking = true;
+  void _check() {
+    _fullPending = true;
+    _userPending = true;
+    _schedule();
+  }
+
+  void _schedule() {
+    if (!mounted || _checking || (_debounce?.isActive ?? false)) return;
+    _debounce = Timer(const Duration(milliseconds: 120), _drain);
+  }
+
+  void _applyEvent(Map<String, dynamic> row) {
+    final id = row['event_id'] as String;
+    final previous = _events[id];
+    _events[id] = row;
+    if (!_hasBaseline || !mounted) return;
+    final catalog = previous?['catalog_revision'] != row['catalog_revision'];
+    final booking = previous?['booking_revision'] != row['booking_revision'];
+    final checkin = previous?['checkin_revision'] != row['checkin_revision'];
+    if (catalog) {
+      ref.invalidate(allEventsProvider);
+      ref.invalidate(publishedEventsProvider);
+      ref.invalidate(organizerEventsProvider);
+    }
+    if (catalog || booking) ref.invalidate(eventByIdProvider(id));
+    if (booking && widget.account.canOrganize) ref.invalidate(bookingsProvider);
+    if (checkin && widget.account.canOrganize) {
+      ref.invalidate(checkInRecordsProvider);
+    }
+  }
+
+  void _applyUser(Map<String, dynamic>? row) {
+    final previous = _user;
+    _user = row;
+    if (!_hasBaseline || !mounted || row == null) return;
+    if (previous?['booking_revision'] != row['booking_revision']) {
+      ref.invalidate(bookingsProvider);
+      ref.invalidate(myTicketsProvider);
+    }
+    if (previous?['checkin_revision'] != row['checkin_revision']) {
+      ref.invalidate(checkInRecordsProvider);
+    }
+  }
+
+  Future<void> _drain() async {
+    if (_checking || !mounted) return;
+    _checking = true;
     try {
-      final row = await widget.client
-          .from('eh_sync')
-          .select('revision')
-          .single();
-      _update(row['revision'] as String);
+      while (mounted &&
+          (_fullPending || _userPending || _pendingEvents.isNotEmpty)) {
+        final full = _fullPending;
+        final user = _userPending;
+        final ids = _pendingEvents.toList();
+        _fullPending = false;
+        _userPending = false;
+        _pendingEvents.clear();
+        if (full) {
+          const size = 500;
+          for (var offset = 0; ; offset += size) {
+            final rows = await widget.client
+                .from('eh_event_sync')
+                .select(
+                  'event_id,catalog_revision,booking_revision,checkin_revision',
+                )
+                .order('event_id')
+                .range(offset, offset + size - 1);
+            for (final row in rows) {
+              _applyEvent(row);
+            }
+            if (rows.length < size) break;
+          }
+        } else {
+          for (var start = 0; start < ids.length; start += 100) {
+            final end = (start + 100).clamp(0, ids.length);
+            final rows = await widget.client
+                .from('eh_event_sync')
+                .select(
+                  'event_id,catalog_revision,booking_revision,checkin_revision',
+                )
+                .inFilter('event_id', ids.sublist(start, end));
+            for (final row in rows) {
+              _applyEvent(row);
+            }
+          }
+        }
+        if (user || full) {
+          final row = await widget.client
+              .from('eh_user_sync')
+              .select('booking_revision,checkin_revision')
+              .eq('user_id', widget.account.id)
+              .maybeSingle();
+          _applyUser(row);
+        }
+        if (full && !_hasBaseline && mounted) {
+          _hasBaseline = true;
+          // Close the gap between screen loading and the initial snapshot.
+          refreshData(ref);
+        }
+      }
     } catch (_) {
-      // A reconnect, resume or the next timer tick will retry.
-      revision = null;
+      // Keep a full retry pending. The timer, resume or reconnect will retry.
+      _fullPending = true;
+      _userPending = true;
     } finally {
-      checking = false;
+      _checking = false;
     }
   }
 
@@ -173,6 +290,7 @@ class _SessionState extends ConsumerState<_Session> {
   void dispose() {
     lifecycle.dispose();
     timer.cancel();
+    _debounce?.cancel();
     widget.client.removeChannel(channel);
     router.dispose();
     super.dispose();

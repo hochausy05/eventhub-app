@@ -135,6 +135,13 @@ specs/                   # Đặc tả, kế hoạch và các bước kiểm tra
 
 Để chạy lại, dùng tên sự kiện mới và so sánh số liệu trước và sau khi đặt vé. Nếu chủ động chọn **Cài đặt Android → Ứng dụng → EventHub → Bộ nhớ → Xóa dữ liệu**, tất cả sự kiện tự tạo, đơn và vé cục bộ sẽ mất.
 
+## Check-in mô phỏng trực tuyến
+
+- Đăng nhập bằng tài khoản admin hoặc ban tổ chức có quyền đối với sự kiện. Trên web, chọn **Check-in** trong bảng quản trị; trên Android, mở **Ban tổ chức → Check-in**.
+- Chọn sự kiện đã xuất bản, mở camera và quét QR vé. Có thể nhập mã QR khi camera không khả dụng. Máy chủ xác nhận vé thuộc sự kiện và chỉ ghi nhận lượt check-in đầu tiên; quét lại hiện thông báo đã check-in.
+- Số lượt xuất hiện trên màn hình check-in và bảng tổng quan admin; ví hiển thị trạng thái check-in của vé. Cần kết nối Supabase và cho phép camera; web cần HTTPS hoặc localhost. Chế độ cục bộ không có check-in.
+- Đây là check-in cho vé mô phỏng, không có thanh toán thật. QR là mã mang quyền sử dụng có thể bị sao chép; không dùng tính năng này để kiểm soát ra vào sự kiện thật nếu chưa hoàn thiện bảo mật và kiểm thử vận hành.
+
 ## Chưa triển khai
 
-Chưa có thanh toán thật, xác thực QR tại cửa hoặc tư vấn Gemini. Lộ trình demo nằm trong [`docs/demo_scope.md`](docs/demo_scope.md).
+Chưa có thanh toán thật, kiểm soát vào cửa cho sự kiện thật hoặc tư vấn Gemini. Lộ trình demo nằm trong [`docs/demo_scope.md`](docs/demo_scope.md).

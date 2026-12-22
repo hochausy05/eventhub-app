@@ -29,7 +29,7 @@ Checkboxes reflect **verified implementation**, not intentions. Execute one assi
 - [ ] **FULL-02** — Supabase schema, Auth, profile roles, RLS, and migrations.
 - [ ] **FULL-03** — Persistent event/ticket-type management and discovery.
 - [ ] **FULL-04** — Transactional booking, inventory protection, and booking history.
-- [ ] **FULL-05** — Secure QR issuance, wallet retrieval, online scanner/check-in, duplicate protection.
+- [ ] **FULL-05** — Secure QR issuance, wallet retrieval, online scanner/check-in, duplicate protection. Demo online scanner and duplicate protection are implemented; production QR security and physical-device validation remain open.
 - [ ] **FULL-06** — Gemini recommendations grounded in published events; streaming if required.
 - [ ] **FULL-07** — Organizer statistics, end-to-end tests, security review, release, and report.
 

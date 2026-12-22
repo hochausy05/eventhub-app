@@ -183,6 +183,12 @@ class _DashboardContent extends ConsumerWidget {
               'Sự kiện của tôi',
               style: Theme.of(context).textTheme.titleLarge,
             ),
+            if (!local)
+              OutlinedButton.icon(
+                onPressed: () => context.push('/check-in'),
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text('Check-in'),
+              ),
             FilledButton.icon(
               onPressed: () => context.push('/organizer/events/new'),
               icon: const Icon(Icons.add),

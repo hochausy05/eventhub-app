@@ -358,6 +358,12 @@ class _Sidebar extends ConsumerWidget {
                         ),
                       ),
                     ),
+                  if (account?.isAdmin == true)
+                    TextButton.icon(
+                      onPressed: () => go('/check-in'),
+                      icon: const Icon(Icons.qr_code_scanner),
+                      label: const Text('Check-in'),
+                    ),
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 14),
                     child: Divider(height: 1, color: line),

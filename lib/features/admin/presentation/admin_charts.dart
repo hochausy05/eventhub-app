@@ -1,15 +1,18 @@
 import 'dart:math' as math;
 
 import 'package:eventhub_app/features/admin/domain/admin_report.dart';
+import 'package:eventhub_app/features/checkin/checkin_gateway.dart';
+import 'package:eventhub_app/features/sync/account.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eventhub_app/features/admin/presentation/admin_ui.dart';
 import 'package:flutter/material.dart';
 
-class AdminCharts extends StatelessWidget {
+class AdminCharts extends ConsumerWidget {
   const AdminCharts(this.data, {super.key});
   final AdminReport data;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context, WidgetRef ref) => LayoutBuilder(
     builder: (context, box) {
       final metrics = [
         (
@@ -37,6 +40,19 @@ class AdminCharts extends StatelessWidget {
           const Color(0xffe78625),
         ),
       ];
+      if (ref.watch(accountProvider)?.isAdmin == true) {
+        final checkins = ref.watch(checkInRecordsProvider);
+        metrics.add((
+          'Vé đã check-in',
+          checkins.when(
+            data: (rows) => '${rows.length}',
+            loading: () => '—',
+            error: (_, _) => '—',
+          ),
+          Icons.how_to_reg_outlined,
+          const Color(0xff8b4ad8),
+        ));
+      }
       final columns = box.maxWidth >= 790 ? 4 : 2;
       final gap = box.maxWidth < 570 ? 12.0 : 18.0;
       final width = (box.maxWidth - gap * (columns - 1)) / columns;

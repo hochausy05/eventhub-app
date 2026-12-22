@@ -1,4 +1,5 @@
 import 'package:eventhub_app/core/theme/app_colors.dart';
+import 'package:eventhub_app/features/checkin/checkin_gateway.dart';
 import 'package:eventhub_app/core/theme/app_spacing.dart';
 import 'package:eventhub_app/core/widgets/app_empty_state.dart';
 import 'package:eventhub_app/features/discovery/presentation/providers/event_providers.dart';
@@ -77,6 +78,12 @@ class _TicketListCard extends ConsumerWidget {
   final Ticket ticket;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final checked =
+        ref
+            .watch(checkInRecordsProvider)
+            .value
+            ?.any((row) => row.ticketId == ticket.id) ??
+        false;
     final event = ref.watch(eventByIdProvider(ticket.eventId)).value;
     final type = event?.ticketTypes
         .where((t) => t.id == ticket.ticketTypeId)
@@ -114,8 +121,8 @@ class _TicketListCard extends ConsumerWidget {
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     Text(type?.name ?? 'Loại vé không xác định'),
-                    const Text(
-                      'Vé mô phỏng',
+                    Text(
+                      checked ? 'Đã check-in · Vé mô phỏng' : 'Vé mô phỏng',
                       style: TextStyle(color: AppColors.primary),
                     ),
                   ],
