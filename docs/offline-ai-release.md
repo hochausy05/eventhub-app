@@ -4,6 +4,10 @@
 
 Đặt `GEMINI_API_KEY` trong Supabase Edge Functions Secrets, không đưa khóa vào mã nguồn hoặc ứng dụng. Hàm `recommend-events` yêu cầu đăng nhập, gửi sở thích và danh sách sự kiện công khai sắp diễn ra tới Gemini, và chỉ trả về các mã sự kiện thuộc danh sách đó. Mặc định giới hạn 5 lượt/phút và 30 lượt/ngày cho mỗi tài khoản. Có thể cấu hình `GEMINI_MODEL` ở phía máy chủ nếu cần đổi model. Chạy migration `eventhub_ai_quota` trước khi triển khai hàm.
 
+## Lịch sử migration
+
+Hai migration AI và phiên bản sự kiện có số phiên bản khớp với lịch sử của dự án Supabase hiện tại. Migration `20261222120000_eventhub_per_event_sync.sql` vẫn chưa được áp dụng theo yêu cầu. Lịch sử migration đồng bộ ban đầu của dự án đã khác tên phiên bản giữa máy và Supabase; không chạy `supabase db push` hàng loạt cho tới khi đối chiếu và thống nhất lịch sử, vì có thể chạy lại migration cũ hoặc áp dụng migration đang hoãn.
+
 ## Android offline
 
 Sau khi người dùng đã đăng nhập và xem dữ liệu lúc có mạng, ứng dụng lưu ảnh chụp sự kiện, vé, QR và trạng thái check-in trong bộ nhớ được bảo vệ theo từng tài khoản trên Android. Ảnh chụp hết hạn sau 7 ngày, nên thông tin có thể cũ hơn máy chủ. Bản web và iOS chưa có bộ nhớ offline này.
