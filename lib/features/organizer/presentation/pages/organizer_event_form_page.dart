@@ -1,4 +1,5 @@
 import 'package:eventhub_app/features/sync/account.dart';
+import 'package:eventhub_app/features/offline/pending_edits.dart';
 import 'package:eventhub_app/core/theme/app_colors.dart';
 import 'package:eventhub_app/core/theme/app_spacing.dart';
 import 'package:eventhub_app/core/widgets/app_empty_state.dart';
@@ -162,6 +163,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
       _saving = true;
       _saveError = null;
     });
+    final eventIdForRefresh = widget.event?.id;
     try {
       final service =
           widget.service ??
@@ -189,6 +191,7 @@ class _EventEditorState extends ConsumerState<EventEditor> {
       } else {
         final edited = Event(
           id: event.id,
+          syncVersion: event.syncVersion,
           organizerId: event.organizerId,
           organizerName: event.organizerName,
           title: _controllers['title']!.text.trim(),
@@ -224,6 +227,17 @@ class _EventEditorState extends ConsumerState<EventEditor> {
         ),
       );
       context.go(status == EventStatus.published ? '/discovery' : '/organizer');
+    } on OfflinePendingException catch (error) {
+      providers.invalidate(allEventsProvider);
+      providers.invalidate(organizerEventsProvider);
+      if (eventIdForRefresh != null) {
+        providers.invalidate(eventByIdProvider(eventIdForRefresh));
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+        context.go('/organizer');
+      }
     } catch (error) {
       if (mounted) {
         setState(

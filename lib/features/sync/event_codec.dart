@@ -5,6 +5,7 @@ typedef RowData = Map<String, dynamic>;
 
 RowData encodeEvent(Event event) => {
   'id': event.id,
+  if (event.syncVersion != null) 'sync_version': event.syncVersion,
   'organizer_id': event.organizerId,
   'organizer_name': event.organizerName,
   'title': event.title,
@@ -34,6 +35,7 @@ RowData encodeEvent(Event event) => {
 
 Event decodeEvent(RowData data) => Event(
   id: data['id'],
+  syncVersion: data['sync_version'] as int?,
   organizerId: data['organizer_id'],
   organizerName: data['organizer_name'],
   title: data['title'],

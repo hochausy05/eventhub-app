@@ -1,5 +1,6 @@
 import 'package:eventhub_app/core/theme/app_colors.dart';
 import 'package:eventhub_app/core/widgets/eventhub_brand.dart';
+import 'package:eventhub_app/features/offline/offline_banner.dart';
 import 'package:eventhub_app/features/sync/account.dart';
 import 'package:eventhub_app/features/checkin/checkin_page.dart';
 import 'package:eventhub_app/features/admin/presentation/admin_page.dart';
@@ -219,7 +220,12 @@ class _MainNavigationShell extends ConsumerWidget {
             ),
         ],
       ),
-      body: navigationShell,
+      body: Column(
+        children: [
+          const OfflineBanner(),
+          Expanded(child: navigationShell),
+        ],
+      ),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
           color: AppColors.surface,

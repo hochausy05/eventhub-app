@@ -35,6 +35,7 @@ class Event {
     required this.isFeatured,
     required this.status,
     required List<TicketType> ticketTypes,
+    this.syncVersion,
   }) : ticketTypes = List.unmodifiable(ticketTypes) {
     if (id.trim().isEmpty || organizerId.trim().isEmpty) {
       throw ArgumentError('Event and organizer IDs cannot be empty.');
@@ -55,6 +56,8 @@ class Event {
     }
   }
 
+  /// Server revision for conflict detection; absent on legacy/local data.
+  final int? syncVersion;
   final String id;
   final String organizerId;
   final String? organizerName;

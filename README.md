@@ -1,8 +1,8 @@
 # EventHub
 
-**EventHub 0.2.0** dùng Supabase để đồng bộ sự kiện, đơn và vé mô phỏng giữa Android và web. [Cấu hình và cấp quyền quản trị](docs/supabase.md) · [Dự án EventHub](https://supabase.com/dashboard/project/pcrzsubknaiwllxkjjla)
+**EventHub 0.2.0** dùng Supabase để đồng bộ sự kiện, đơn và vé mô phỏng giữa Android và web. [Cấu hình và cấp quyền quản trị](docs/supabase.md) · [Dự án EventHub](https://supabase.com/dashboard/project/orjrelpvyicjagopsylf)
 
-Bản đồng bộ cần mạng và tệp `.env.supabase.json` đã cấu hình trên máy này. Để chạy lại bản demo cục bộ với dữ liệu cũ, dùng `flutter run --dart-define=EVENTHUB_LOCAL=true`. Kịch bản trình diễn dưới đây dành cho chế độ cục bộ.
+Bản đồng bộ cần tệp `.env.supabase.json` đã cấu hình. Trên Android, dữ liệu đã xem có thể dùng khi mất mạng; xem [AI, offline và ký APK](docs/offline-ai-release.md) để biết phạm vi và giới hạn. Để chạy lại bản demo cục bộ với dữ liệu cũ, dùng `flutter run --dart-define=EVENTHUB_LOCAL=true`. Kịch bản trình diễn dưới đây dành cho chế độ cục bộ.
 
 [Kịch bản trình diễn 3 phút 40 giây](docs/demo_script.md) · [Phạm vi và giới hạn](docs/demo_scope.md) · [Kế hoạch DEMO-08](specs/002-demo-delivery/plan.md)
 
@@ -38,7 +38,7 @@ adb install -r build/app/outputs/flutter-apk/app-release.apk
 adb shell am start -n com.eventhub.eventhub_app/.MainActivity
 ```
 
-Nếu có nhiều thiết bị, thêm `-s <device-id>` sau `adb` trong lệnh cài đặt và khởi chạy. Cờ `-r` giữ dữ liệu khi cập nhật bản cùng chữ ký và mã phiên bản tương thích. Bản release cho lớp dùng khóa debug của máy tạo APK. Nếu chữ ký khác, dùng máy ảo khác để tránh mất vé khi gỡ bản cũ. Không dùng khóa này để phát hành lên cửa hàng.
+Nếu có nhiều thiết bị, thêm `-s <device-id>` sau `adb` trong lệnh cài đặt và khởi chạy. Cờ `-r` giữ dữ liệu khi cập nhật bản cùng chữ ký và mã phiên bản tương thích. Bản release dùng keystore được cấu hình riêng; xem [hướng dẫn ký](docs/offline-ai-release.md). Nếu chữ ký khác, dùng máy ảo khác để tránh mất vé khi gỡ bản cũ.
 
 ## Công nghệ
 
@@ -144,4 +144,4 @@ specs/                   # Đặc tả, kế hoạch và các bước kiểm tra
 
 ## Chưa triển khai
 
-Chưa có thanh toán thật, kiểm soát vào cửa cho sự kiện thật hoặc tư vấn Gemini. Lộ trình demo nằm trong [`docs/demo_scope.md`](docs/demo_scope.md).
+Chưa có thanh toán thật hoặc quy trình kiểm soát vào cửa cho sự kiện thật. Gemini hỗ trợ gợi ý sự kiện khi dịch vụ được cấu hình. Lộ trình demo nằm trong [`docs/demo_scope.md`](docs/demo_scope.md).

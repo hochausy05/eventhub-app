@@ -8,6 +8,7 @@ enum ListingAction {
   Event apply(Event event) {
     return Event(
       id: event.id,
+      syncVersion: event.syncVersion,
       organizerId: event.organizerId,
       organizerName: event.organizerName,
       title: event.title,

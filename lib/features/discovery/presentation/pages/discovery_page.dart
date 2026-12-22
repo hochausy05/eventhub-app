@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:eventhub_app/features/recommendations/recommendation_panel.dart';
+
 import 'package:eventhub_app/core/providers/current_time_provider.dart';
 import 'package:eventhub_app/core/theme/app_spacing.dart';
 import 'package:eventhub_app/core/widgets/app_category_chip.dart';
@@ -60,6 +62,8 @@ class _DiscoveryPageState extends ConsumerState<DiscoveryPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const AppSectionHeader(title: 'Khám phá sự kiện'),
+            const SizedBox(height: AppSpacing.x3),
+            const RecommendationPanel(),
             const SizedBox(height: AppSpacing.x4),
             AppTextField(
               key: const ValueKey('discovery-search-field'),

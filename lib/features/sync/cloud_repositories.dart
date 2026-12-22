@@ -56,10 +56,17 @@ class CloudEvents implements EventRepository {
   Future<void> _save(Event event, bool create) async {
     try {
       await client.rpc(
-        'eh_save_event',
-        params: {'e': encodeEvent(event), 'is_new': create},
+        !create && event.syncVersion != null
+            ? 'eh_save_event_checked'
+            : 'eh_save_event',
+        params: !create && event.syncVersion != null
+            ? {'e': encodeEvent(event), 'expected_version': event.syncVersion}
+            : {'e': encodeEvent(event), 'is_new': create},
       );
     } on PostgrestException catch (error) {
+      if (error.message == 'event_conflict') {
+        throw const EventConflictException();
+      }
       throw EventManagementException(switch (error.message) {
         'not_allowed' => 'Bạn không có quyền lưu sự kiện này.',
         'event_started' => 'Thời gian bắt đầu đã qua. Hãy chọn thời gian mới.',

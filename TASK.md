@@ -34,3 +34,14 @@ Checkboxes reflect **verified implementation**, not intentions. Execute one assi
 - [ ] **FULL-07** — Organizer statistics, end-to-end tests, security review, release, and report.
 
 
+
+## AI, offline và release (2026-12-22)
+
+- [x] Gợi ý Gemini qua máy chủ và kiểm tra bằng khóa thật.
+- [x] Cache sự kiện, vé và check-in trên Android; lưu chỉnh sửa bản nháp và phát hiện xung đột bằng phiên bản.
+- [x] Đo coverage các tệp có trong LCOV (81,22%) và thử tự động.
+- [x] Đo độ trễ AI, bộ nhớ và khung hình trên máy ảo Android profile.
+- [x] Tạo keystore riêng và xác minh chữ ký APK release.
+- [ ] Thử toàn bộ đồng bộ bản nháp và bản release trên thiết bị Android thật; thử iOS và offline web.
+
+Chi tiết và giới hạn: `docs/offline-ai-release.md`.

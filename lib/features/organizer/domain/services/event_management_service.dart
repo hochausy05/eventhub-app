@@ -243,3 +243,10 @@ class EventManagementException implements Exception {
   @override
   String toString() => message;
 }
+
+class EventConflictException extends EventManagementException {
+  const EventConflictException()
+    : super(
+        'Sự kiện đã thay đổi trên máy chủ. Hãy tải lại và kiểm tra trước khi lưu.',
+      );
+}

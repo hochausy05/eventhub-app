@@ -2,6 +2,13 @@
 
 Ghi kết quả theo từng task, mới nhất ở trên. Chỉ đánh dấu hoàn thành khi có kết quả kiểm thử; nêu rõ phần chưa thực hiện và các giới hạn còn lại.
 
+## [AI-OFFLINE-RELEASE] - 2026-12-22
+
+- Thêm gợi ý Gemini phía Supabase có giới hạn lượt dùng; thêm cache Android theo tài khoản và hàng đợi sửa bản nháp với kiểm tra xung đột phiên bản.
+- Thêm cấu hình ký APK release bằng keystore riêng và hướng dẫn sao lưu; không đưa khóa vào Git.
+- Đã thử Gemini thực tế, cache và sửa rồi đồng bộ bản nháp QA offline trên máy ảo, bài thử SQL xung đột, 93 bài Flutter (coverage 81,22% trên các tệp được ghi nhận), phân tích mã và benchmark profile trên máy ảo. Chi tiết và giới hạn tại `docs/offline-ai-release.md`.
+- Chưa xác nhận quy trình sửa bản nháp offline đầu cuối trên thiết bị thật; web và iOS chưa có cache offline. Thanh toán và vé vẫn mô phỏng. Migration tối ưu đồng bộ theo từng sự kiện trước đây chưa được áp dụng.
+
 ## [DEMO-VIDEO] - 2026-12-22
 
 **Trạng thái:** Hoàn thành bản quay demo có phụ đề; còn giới hạn bên dưới.

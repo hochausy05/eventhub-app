@@ -14,49 +14,55 @@ import 'package:go_router/go_router.dart';
 class MyTicketsPage extends ConsumerWidget {
   const MyTicketsPage({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) => SafeArea(
-    child: ref
-        .watch(myTicketsProvider)
-        .when(
-          skipLoadingOnRefresh: false,
-          loading: () => const Center(
-            child: CircularProgressIndicator(semanticsLabel: 'Đang tải vé'),
-          ),
-          error: (_, _) => _WalletState(
-            message: AppEmptyState(
-              icon: Icons.error_outline,
-              title: 'Chưa tải được vé',
-              description: 'Không đọc được dữ liệu vé.',
-              actionLabel: 'Thử lại',
-              onAction: () => ref.invalidate(myTicketsProvider),
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Start status and ticket reads together, including offline fallback.
+    ref.watch(checkInRecordsProvider);
+    return SafeArea(
+      child: ref
+          .watch(myTicketsProvider)
+          .when(
+            skipLoadingOnRefresh: false,
+            loading: () => const Center(
+              child: CircularProgressIndicator(semanticsLabel: 'Đang tải vé'),
             ),
-          ),
-          data: (tickets) => tickets.isEmpty
-              ? _WalletState(
-                  message: AppEmptyState(
-                    icon: Icons.confirmation_num_outlined,
-                    title: 'Bạn chưa có vé',
-                    description:
-                        'Vé mô phỏng bạn xác nhận sẽ xuất hiện tại đây.',
-                    actionLabel: 'Khám phá sự kiện',
-                    onAction: () => context.go('/discovery'),
-                  ),
-                )
-              : ListView(
-                  padding: const EdgeInsets.all(AppSpacing.x4),
-                  children: [
-                    Text(
-                      'Vé của tôi',
-                      style: Theme.of(context).textTheme.headlineSmall,
+            error: (_, _) => _WalletState(
+              message: AppEmptyState(
+                icon: Icons.error_outline,
+                title: 'Chưa tải được vé',
+                description: 'Không đọc được dữ liệu vé.',
+                actionLabel: 'Thử lại',
+                onAction: () => ref.invalidate(myTicketsProvider),
+              ),
+            ),
+            data: (tickets) => tickets.isEmpty
+                ? _WalletState(
+                    message: AppEmptyState(
+                      icon: Icons.confirmation_num_outlined,
+                      title: 'Bạn chưa có vé',
+                      description:
+                          'Vé mô phỏng bạn xác nhận sẽ xuất hiện tại đây.',
+                      actionLabel: 'Khám phá sự kiện',
+                      onAction: () => context.go('/discovery'),
                     ),
-                    const SizedBox(height: AppSpacing.x1),
-                    const Text('Vé mô phỏng đã xác nhận.'),
-                    const SizedBox(height: AppSpacing.x3),
-                    ...tickets.map((ticket) => _TicketListCard(ticket: ticket)),
-                  ],
-                ),
-        ),
-  );
+                  )
+                : ListView(
+                    padding: const EdgeInsets.all(AppSpacing.x4),
+                    children: [
+                      Text(
+                        'Vé của tôi',
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      const SizedBox(height: AppSpacing.x1),
+                      const Text('Vé mô phỏng đã xác nhận.'),
+                      const SizedBox(height: AppSpacing.x3),
+                      ...tickets.map(
+                        (ticket) => _TicketListCard(ticket: ticket),
+                      ),
+                    ],
+                  ),
+          ),
+    );
+  }
 }
 
 class _WalletState extends StatelessWidget {

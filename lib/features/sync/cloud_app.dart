@@ -6,6 +6,12 @@ import 'package:eventhub_app/app/router/app_router.dart';
 import 'package:eventhub_app/app/theme/app_theme.dart';
 import 'package:eventhub_app/features/discovery/presentation/providers/event_providers.dart';
 import 'package:eventhub_app/features/sync/account.dart';
+import 'package:eventhub_app/features/offline/cached_repositories.dart';
+import 'package:eventhub_app/features/offline/user_cache.dart';
+import 'package:eventhub_app/features/offline/pending_edits.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:eventhub_app/features/recommendations/recommendation_gateway.dart';
 import 'package:eventhub_app/features/sync/cloud_repositories.dart';
 import 'package:eventhub_app/features/sync/refresh.dart';
 import 'package:eventhub_app/features/organizer/presentation/providers/organizer_providers.dart';
@@ -26,6 +32,8 @@ class _CloudAppState extends State<CloudApp> {
   late final StreamSubscription<AuthState> subscription;
   String? userId;
   Future<CloudAccount>? account;
+  UserCache? cache;
+  CachedEvents? cachedEvents;
 
   @override
   void initState() {
@@ -42,7 +50,18 @@ class _CloudAppState extends State<CloudApp> {
     if (!mounted || (!retry && id == userId)) return;
     setState(() {
       userId = id;
-      account = id == null ? null : CloudAccount.load(widget.client, id);
+      cache =
+          id != null &&
+              !kIsWeb &&
+              defaultTargetPlatform == TargetPlatform.android
+          ? UserCache(id, const SecureCacheBackend(FlutterSecureStorage()))
+          : null;
+      cachedEvents = cache == null
+          ? null
+          : CachedEvents(CloudEvents(widget.client), cache!);
+      account = id == null
+          ? null
+          : CloudAccount.load(widget.client, id, cache: cache);
     });
   }
 
@@ -98,16 +117,41 @@ class _CloudAppState extends State<CloudApp> {
           );
         }
         final identity = state.requireData;
+        final currentCache = cache;
+        final currentCachedEvents = cachedEvents;
+        final cloudEvents = CloudEvents(client);
+        final cloudBookings = CloudBookings(client);
+        final cloudCheckIn = CloudCheckInGateway(client);
         return ProviderScope(
           overrides: [
             accountProvider.overrideWithValue(identity),
-            checkInGatewayProvider.overrideWithValue(
-              CloudCheckInGateway(client),
+            offlineCacheProvider.overrideWithValue(currentCache),
+            pendingEditsProvider.overrideWithValue(
+              currentCachedEvents?.pending,
             ),
-            eventRepositoryProvider.overrideWithValue(CloudEvents(client)),
-            bookingRepositoryProvider.overrideWithValue(CloudBookings(client)),
+            recommendationGatewayProvider.overrideWithValue(
+              CloudRecommendationGateway(client),
+            ),
+            checkInGatewayProvider.overrideWithValue(
+              currentCache == null
+                  ? cloudCheckIn
+                  : CachedCheckInGateway(cloudCheckIn, currentCache),
+            ),
+            eventRepositoryProvider.overrideWithValue(
+              currentCachedEvents ?? cloudEvents,
+            ),
+            bookingRepositoryProvider.overrideWithValue(
+              currentCache == null
+                  ? cloudBookings
+                  : CachedBookings(cloudBookings, currentCache),
+            ),
           ],
-          child: _Session(client: client, account: identity),
+          child: _Session(
+            client: client,
+            account: identity,
+            cache: currentCache,
+            cachedEvents: currentCachedEvents,
+          ),
         );
       },
     );
@@ -115,9 +159,16 @@ class _CloudAppState extends State<CloudApp> {
 }
 
 class _Session extends ConsumerStatefulWidget {
-  const _Session({required this.client, required this.account});
+  const _Session({
+    required this.client,
+    required this.account,
+    required this.cache,
+    required this.cachedEvents,
+  });
   final SupabaseClient client;
   final CloudAccount account;
+  final UserCache? cache;
+  final CachedEvents? cachedEvents;
   @override
   ConsumerState<_Session> createState() => _SessionState();
 }
@@ -186,9 +237,24 @@ class _SessionState extends ConsumerState<_Session> {
   }
 
   void _check() {
+    unawaited(_syncPending());
+    if (mounted && (widget.cache?.status.value.usingCache ?? false)) {
+      refreshData(ref);
+    }
     _fullPending = true;
     _userPending = true;
     _schedule();
+  }
+
+  Future<void> _syncPending() async {
+    final pending = widget.cachedEvents?.pending;
+    if (pending == null) return;
+    try {
+      final changed = await pending.sync();
+      if (changed && mounted) refreshData(ref);
+    } catch (_) {
+      // Keep queued edits; the next timer, reconnect or resume retries.
+    }
   }
 
   void _schedule() {
