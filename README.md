@@ -6,6 +6,8 @@ Bản đồng bộ cần tệp `.env.supabase.json` đã cấu hình. Trên Andr
 
 [Kịch bản trình diễn 3 phút 40 giây](docs/demo_script.md) · [Phạm vi và giới hạn](docs/demo_scope.md) · [Kế hoạch DEMO-08](specs/002-demo-delivery/plan.md)
 
+[Polar Sandbox: cấu hình, kiểm thử và hoàn tác](docs/polar-sandbox.md) · [VNPay Sandbox: cấu hình, kiểm thử và giới hạn](docs/vnpay-sandbox.md)
+
 ## Bảng quản trị web
 
 Chạy với Flutter 3.47.6 và Dart 3.13.5 từ thư mục gốc. Khi dùng Windows, xem lưu ý về `PUB_CACHE` bên dưới nếu dự án và bộ nhớ đệm nằm trên hai ổ đĩa.

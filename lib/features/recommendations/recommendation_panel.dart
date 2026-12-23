@@ -58,7 +58,7 @@ class _RecommendationPanelState extends ConsumerState<RecommendationPanel> {
         .where((item) => byId.containsKey(item.eventId))
         .toList();
     return Card(
-      color: AppColors.surface,
+      color: Theme.of(context).colorScheme.surface,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

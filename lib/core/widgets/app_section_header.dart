@@ -1,4 +1,3 @@
-import 'package:eventhub_app/core/theme/app_colors.dart';
 import 'package:eventhub_app/core/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 
@@ -34,7 +33,7 @@ class AppSectionHeader extends StatelessWidget {
                 Text(
                   subtitle,
                   style: textTheme.bodyMedium?.copyWith(
-                    color: AppColors.secondaryText,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],

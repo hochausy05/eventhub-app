@@ -103,14 +103,19 @@ class _AdminDirectoryState extends State<AdminDirectory> {
                       widget.orders
                           ? 'Đơn đã xác nhận (${rows.length})'
                           : 'Danh sách ban tổ chức (${rows.length})',
-                      style: label(17, weight: FontWeight.w700),
+                      style: label(context, 17, weight: FontWeight.w700),
                     ),
                     const SizedBox(height: 5),
                     Text(
                       widget.orders
                           ? 'Số vé bán sẵn trong dữ liệu mẫu không có đơn chi tiết.'
                           : 'Chọn ban tổ chức để quản lý các sự kiện của họ.',
-                      style: label(13, color: muted, weight: FontWeight.w400),
+                      style: label(
+                        context,
+                        13,
+                        color: muted,
+                        weight: FontWeight.w400,
+                      ),
                     ),
                   ],
                 ),
@@ -164,18 +169,26 @@ class _DirectoryRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: label(15, weight: FontWeight.w600)),
+                    Text(
+                      title,
+                      style: label(context, 15, weight: FontWeight.w600),
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       detail,
-                      style: label(13, color: muted, weight: FontWeight.w400),
+                      style: label(
+                        context,
+                        13,
+                        color: muted,
+                        weight: FontWeight.w400,
+                      ),
                     ),
-                    if (narrow) Text(value, style: label(14)),
+                    if (narrow) Text(value, style: label(context, 14)),
                   ],
                 ),
               ),
               const SizedBox(width: 12),
-              if (!narrow) Text(value, style: label(14)),
+              if (!narrow) Text(value, style: label(context, 14)),
               const SizedBox(width: 16),
               const Icon(Icons.chevron_right, color: muted, size: 20),
             ],
@@ -200,7 +213,7 @@ Future<void> _orderDetails(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: label(18, weight: FontWeight.w700)),
+          Text(title, style: label(context, 18, weight: FontWeight.w700)),
           const SizedBox(height: 8),
           Text(stamp(order.createdAt)),
           const Divider(height: 28),
@@ -209,10 +222,10 @@ Future<void> _orderDetails(
           const SizedBox(height: 10),
           Text(
             'Tổng cộng  ${amount(order.totalVnd)}',
-            style: label(17, color: brand, weight: FontWeight.w700),
+            style: label(context, 17, color: brand, weight: FontWeight.w700),
           ),
           const Divider(height: 28),
-          Text('Mã đơn', style: label(12, color: muted)),
+          Text('Mã đơn', style: label(context, 12, color: muted)),
           SelectableText(order.id),
         ],
       ),

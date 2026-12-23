@@ -47,14 +47,14 @@ class _AdminEventsState extends State<AdminEvents> {
       key: const ValueKey('admin-status-filter'),
       initialValue: status,
       isExpanded: true,
-      decoration: const InputDecoration(
+      decoration: InputDecoration(
         isDense: true,
         filled: true,
-        fillColor: Colors.white,
+        fillColor: Theme.of(context).colorScheme.surface,
         prefixIcon: Icon(Icons.filter_list_rounded, size: 19),
         contentPadding: EdgeInsets.symmetric(vertical: 13, horizontal: 12),
       ),
-      style: label(14),
+      style: label(context, 14),
       items: [
         const DropdownMenuItem(value: null, child: Text('Mọi trạng thái')),
         for (final item in SaleStatus.values)
@@ -117,7 +117,7 @@ class EventTable extends StatelessWidget {
                       overview
                           ? 'Sự kiện sắp tới'
                           : 'Tất cả sự kiện (${rows.length})',
-                      style: label(17, weight: FontWeight.w700),
+                      style: label(context, 17, weight: FontWeight.w700),
                     ),
                   ),
                   if (overview)
@@ -144,14 +144,19 @@ class EventTable extends StatelessWidget {
             else ...[
               if (!compact)
                 ColoredBox(
-                  color: const Color(0xfff9fafd),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
                       vertical: 12,
                     ),
                     child: DefaultTextStyle(
-                      style: label(12, color: muted, weight: FontWeight.w600),
+                      style: label(
+                        context,
+                        12,
+                        color: muted,
+                        weight: FontWeight.w600,
+                      ),
                       child: Row(
                         children: [
                           const Expanded(flex: 4, child: Text('Sự kiện')),
@@ -193,14 +198,14 @@ class _EventRow extends ConsumerWidget {
           children: [
             EventImage(event),
             if (row.upcoming && event.isFeatured)
-              const Positioned(
+              Positioned(
                 right: 3,
                 top: 3,
                 child: Tooltip(
                   message: 'Nổi bật',
                   child: CircleAvatar(
                     radius: 9,
-                    backgroundColor: Colors.white,
+                    backgroundColor: Theme.of(context).colorScheme.surface,
                     child: Icon(
                       Icons.star_rounded,
                       size: 15,
@@ -218,14 +223,19 @@ class _EventRow extends ConsumerWidget {
             children: [
               Text(
                 event.title,
-                style: label(14, weight: FontWeight.w600),
+                style: label(context, 14, weight: FontWeight.w600),
                 maxLines: compact ? 2 : 1,
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 3),
               Text(
                 compact ? stamp(event.startsAt) : event.city,
-                style: label(12, color: muted, weight: FontWeight.w400),
+                style: label(
+                  context,
+                  12,
+                  color: muted,
+                  weight: FontWeight.w400,
+                ),
                 overflow: TextOverflow.ellipsis,
               ),
             ],
@@ -272,7 +282,7 @@ class _EventRow extends ConsumerWidget {
     final progress = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('${row.sold} / ${row.capacity}', style: label(13)),
+        Text('${row.sold} / ${row.capacity}', style: label(context, 13)),
         const SizedBox(height: 5),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 100),
@@ -288,7 +298,7 @@ class _EventRow extends ConsumerWidget {
     );
     final money = Text(
       amount(row.revenue),
-      style: label(13),
+      style: label(context, 13),
       overflow: TextOverflow.ellipsis,
     );
     final date = stamp(event.startsAt).split(' · ');
@@ -332,9 +342,12 @@ class _EventRow extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(date.first, style: label(13)),
+                          Text(date.first, style: label(context, 13)),
                           const SizedBox(height: 3),
-                          Text(date.last, style: label(12, color: muted)),
+                          Text(
+                            date.last,
+                            style: label(context, 12, color: muted),
+                          ),
                         ],
                       ),
                     ),
@@ -388,7 +401,7 @@ class _Status extends StatelessWidget {
           Flexible(
             child: Text(
               status.label,
-              style: label(12, color: color, weight: FontWeight.w600),
+              style: label(context, 12, color: color, weight: FontWeight.w600),
             ),
           ),
         ],

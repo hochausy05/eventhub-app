@@ -123,23 +123,24 @@ class CloudBookings implements BookingRepository {
     latestFirst: true,
   );
 
-  @override
-  Future<List<Ticket>> getMyTickets() =>
-      _rows(client.from('eh_tickets').select(), _ticket, latestFirst: true);
+  // Related payment rows are scoped to the ticket buyer by RLS.
+  PostgrestFilterBuilder<PostgrestList> get _tickets => client
+      .from('eh_tickets')
+      .select(
+        '*,eh_bookings(eh_polar_payments(status),eh_vnpay_payments(status))',
+      );
 
   @override
-  Future<List<Ticket>> getTicketsForBooking(String bookingId) => _rows(
-    client.from('eh_tickets').select().eq('booking_id', bookingId),
-    _ticket,
-  );
+  Future<List<Ticket>> getMyTickets() =>
+      _rows(_tickets, _ticket, latestFirst: true);
+
+  @override
+  Future<List<Ticket>> getTicketsForBooking(String bookingId) =>
+      _rows(_tickets.eq('booking_id', bookingId), _ticket);
 
   @override
   Future<Ticket?> getTicketById(String id) async {
-    final ticket = await client
-        .from('eh_tickets')
-        .select()
-        .eq('id', id)
-        .maybeSingle();
+    final ticket = await _tickets.eq('id', id).maybeSingle();
     return ticket == null ? null : _ticket(ticket);
   }
 
@@ -160,5 +161,19 @@ class CloudBookings implements BookingRepository {
     ticketTypeId: row['ticket_type_id'],
     qrPayload: row['qr_payload'],
     createdAt: DateTime.parse(row['created_at']).toLocal(),
+    payment: _ticketPayment(row),
   );
+
+  static TicketPayment _ticketPayment(RowData row) {
+    final booking = row['eh_bookings'];
+    if (booking is! Map) return TicketPayment.unknown;
+    final polar = booking['eh_polar_payments'];
+    final vnPay = booking['eh_vnpay_payments'];
+    if (polar is! List || vnPay is! List) return TicketPayment.unknown;
+    final payments = [...polar, ...vnPay];
+    if (payments.any((item) => item is Map && item['status'] == 'paid')) {
+      return TicketPayment.paid;
+    }
+    return payments.isEmpty ? TicketPayment.simulated : TicketPayment.unknown;
+  }
 }

@@ -79,6 +79,7 @@ class LocalBookingRepository implements BookingRepository {
         ticketTypeId: ticketTypeId,
         qrPayload: 'eventhub-demo:v1:${_token()}',
         createdAt: now,
+        payment: TicketPayment.simulated,
       ),
     );
     final previous = _readBookings();
@@ -163,6 +164,7 @@ class LocalBookingRepository implements BookingRepository {
     eventId: j['eventId'] as String,
     ticketTypeId: j['ticketTypeId'] as String,
     qrPayload: j['qrPayload'] as String,
+    payment: TicketPayment.simulated,
     createdAt: DateTime.parse(j['createdAt'] as String),
     status: TicketStatus.values.byName(j['status'] as String),
   );

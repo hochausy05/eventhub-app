@@ -41,7 +41,7 @@ class EventHubBrand extends StatelessWidget {
           style: TextStyle(
             fontSize: fontSize,
             height: 1.35,
-            color: const Color(0xff191e35),
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w800,
             letterSpacing: -.55,
           ),

@@ -1,3 +1,4 @@
+import 'package:eventhub_app/features/tickets/domain/entities/ticket.dart';
 import 'package:eventhub_app/core/theme/app_colors.dart';
 import 'package:eventhub_app/features/checkin/checkin_gateway.dart';
 import 'package:eventhub_app/features/sync/account.dart';
@@ -131,12 +132,12 @@ class TicketDetailsPage extends ConsumerWidget {
                           Text('Mã đơn: ${_shortId(ticket.bookingId)}'),
                           if (booking != null)
                             Text(
-                              'Đơn mô phỏng · ${formatVnd(booking.totalVnd)}',
+                              '${ticket.payment == TicketPayment.simulated ? 'Đơn mô phỏng' : 'Đơn đặt vé'} · ${formatVnd(booking.totalVnd)}',
                             ),
                           Text(
                             checked
-                                ? 'Đã check-in · Vé mô phỏng'
-                                : 'Vé mô phỏng',
+                                ? 'Đã check-in · ${ticketPaymentLabel(ticket.payment)}'
+                                : ticketPaymentLabel(ticket.payment),
                             style: TextStyle(color: AppColors.primary),
                           ),
                         ],

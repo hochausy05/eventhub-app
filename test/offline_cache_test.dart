@@ -53,6 +53,7 @@ class _Bookings implements BookingRepository {
     eventId: sampleEvents.first.id,
     ticketTypeId: sampleEvents.first.ticketTypes.first.id,
     qrPayload: 'demo-qr',
+    payment: TicketPayment.paid,
     createdAt: DateTime.utc(2026),
   );
   Future<T> _result<T>(T value) async {
@@ -154,7 +155,9 @@ void main() {
     await checkins.records();
     remote.error = TimeoutException('offline');
     checkinRemote.error = TimeoutException('offline');
-    expect((await repo.getMyTickets()).single.qrPayload, 'demo-qr');
+    final offlineTicket = (await repo.getMyTickets()).single;
+    expect(offlineTicket.qrPayload, 'demo-qr');
+    expect(offlineTicket.payment, TicketPayment.paid);
     expect((await repo.getTicketById('t1'))!.bookingId, 'b1');
     expect((await checkins.records()).single.ticketId, 't1');
     await expectLater(
@@ -189,4 +192,23 @@ void main() {
     expect(await first, 'old');
     expect((await cache.read('data'))!.value, 'new');
   });
+  test(
+    'older offline ticket snapshots do not claim a payment status',
+    () async {
+      final cache = UserCache('a', _MemoryBackend());
+      await cache.write('tickets', [
+        {
+          'id': 't1',
+          'booking_id': 'b1',
+          'event_id': 'e1',
+          'ticket_type_id': 'type1',
+          'qr_payload': 'qr',
+          'created_at': '2026-12-01T00:00:00Z',
+        },
+      ]);
+      final remote = _Bookings()..error = TimeoutException('offline');
+      final tickets = await CachedBookings(remote, cache).getMyTickets();
+      expect(tickets.single.payment, TicketPayment.unknown);
+    },
+  );
 }

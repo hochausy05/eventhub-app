@@ -91,14 +91,15 @@ class _EventDetailsContentState extends ConsumerState<_EventDetailsContent> {
             expandedHeight: 248,
             pinned: true,
             automaticallyImplyLeading: false,
-            backgroundColor: AppColors.background,
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             surfaceTintColor: Colors.transparent,
             leadingWidth: 64,
             leading: Padding(
               padding: const EdgeInsets.only(left: AppSpacing.x2),
               child: Center(
                 child: Material(
-                  color: AppColors.surface.withValues(alpha: 0.95),
+                  color: Theme.of(context).colorScheme.surface
+                      .withValues(alpha: 0.95),
                   shape: const CircleBorder(),
                   child: IconButton(
                     tooltip: 'Quay lại',
@@ -149,7 +150,7 @@ class _EventDetailsContentState extends ConsumerState<_EventDetailsContent> {
                   Text(
                     event.summary,
                     style: textTheme.bodyLarge?.copyWith(
-                      color: AppColors.secondaryText,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.x4),
@@ -310,7 +311,7 @@ class _LabelPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(AppRadii.button),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -365,7 +366,7 @@ class _DetailInfoRow extends StatelessWidget {
               Text(
                 subtitle,
                 style: textTheme.bodyMedium?.copyWith(
-                  color: AppColors.secondaryText,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],

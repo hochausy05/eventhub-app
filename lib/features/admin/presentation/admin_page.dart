@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:eventhub_app/app/theme/theme_mode.dart';
+
 import 'package:eventhub_app/core/widgets/eventhub_brand.dart';
 
 import 'package:eventhub_app/features/sync/account.dart';
@@ -75,7 +77,7 @@ class _AdminPageState extends ConsumerState<AdminPage> {
         : 24.0;
     final sidebar = _Sidebar(section: widget.section, drawer: !wide);
     return Scaffold(
-      backgroundColor: soft,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       drawer: wide ? null : Drawer(width: 242, child: SafeArea(child: sidebar)),
       body: SafeArea(
         child: Row(
@@ -162,7 +164,7 @@ class _Header extends ConsumerWidget {
         Flexible(
           child: Text(
             section.title,
-            style: label(small ? 23 : 29, weight: FontWeight.w700),
+            style: label(context, small ? 23 : 29, weight: FontWeight.w700),
           ),
         ),
       ],
@@ -176,7 +178,7 @@ class _Header extends ConsumerWidget {
             ref.watch(accountProvider) == null
                 ? 'Dữ liệu mô phỏng trên trình duyệt này'
                 : 'Supabase · Đặt vé mô phỏng',
-            style: label(13, color: muted, weight: FontWeight.w400),
+            style: label(context, 13, color: muted, weight: FontWeight.w400),
           ),
         ),
       ],
@@ -184,14 +186,15 @@ class _Header extends ConsumerWidget {
     final actions = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        const ThemeModeButton(),
         IconButton.outlined(
           tooltip: 'Làm mới dữ liệu',
           icon: const Icon(Icons.refresh_rounded, size: 21),
           onPressed: () => refreshData(ref),
           style: IconButton.styleFrom(
-            backgroundColor: Colors.white,
-            side: const BorderSide(color: line),
-            foregroundColor: ink,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            side: BorderSide(color: Theme.of(context).colorScheme.outline),
+            foregroundColor: Theme.of(context).colorScheme.onSurface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
             ),
@@ -257,9 +260,11 @@ class _Sidebar extends ConsumerWidget {
     }
 
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(right: BorderSide(color: line)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(
+          right: BorderSide(color: Theme.of(context).colorScheme.outline),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -277,6 +282,7 @@ class _Sidebar extends ConsumerWidget {
                     child: Text(
                       'QUẢN LÝ',
                       style: label(
+                        context,
                         11,
                         color: muted,
                         weight: FontWeight.w600,
@@ -288,7 +294,7 @@ class _Sidebar extends ConsumerWidget {
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Material(
                         color: item == section
-                            ? const Color(0xffefefff)
+                            ? Theme.of(context).colorScheme.primaryContainer
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(10),
                         child: InkWell(
@@ -304,17 +310,28 @@ class _Sidebar extends ConsumerWidget {
                                 Icon(
                                   item.icon,
                                   size: 21,
-                                  color: item == section ? brand : muted,
+                                  color: item == section
+                                      ? Theme.of(context)
+                                            .colorScheme
+                                            .onPrimaryContainer
+                                      : Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
                                 ),
                                 const SizedBox(width: 13),
                                 Expanded(
                                   child: Text(
                                     item.title,
                                     style: label(
+                                      context,
                                       15,
                                       color: item == section
-                                          ? brand
-                                          : const Color(0xff505970),
+                                          ? Theme.of(context)
+                                                .colorScheme
+                                                .onPrimaryContainer
+                                          : Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
                                       weight: item == section
                                           ? FontWeight.w700
                                           : FontWeight.w500,
@@ -340,7 +357,9 @@ class _Sidebar extends ConsumerWidget {
                   TextButton(
                     onPressed: () => go('/discovery'),
                     style: TextButton.styleFrom(
-                      foregroundColor: muted,
+                      foregroundColor: Theme.of(context)
+                          .colorScheme
+                          .onSurfaceVariant,
                       padding: const EdgeInsets.symmetric(
                         vertical: 14,
                         horizontal: 12,
@@ -368,7 +387,12 @@ class _Sidebar extends ConsumerWidget {
                     backgroundColor: const Color(0xffe6e5ff),
                     child: Text(
                       'QT',
-                      style: label(14, color: brand, weight: FontWeight.bold),
+                      style: label(
+                        context,
+                        14,
+                        color: brand,
+                        weight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 11),
@@ -378,11 +402,11 @@ class _Sidebar extends ConsumerWidget {
                       children: [
                         Text(
                           'Quản trị viên',
-                          style: label(14, weight: FontWeight.w600),
+                          style: label(context, 14, weight: FontWeight.w600),
                         ),
                         Text(
                           account == null ? 'Chế độ demo' : 'Đã đăng nhập',
-                          style: label(12, color: muted),
+                          style: label(context, 12, color: muted),
                         ),
                       ],
                     ),

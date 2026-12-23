@@ -38,7 +38,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Quản lý sự kiện'), findsOneWidget);
     expect(
-      find.text('Chế độ mô phỏng · Không phải phân quyền thật'),
+      find.text('Dữ liệu trên thiết bị · Quyền chỉ áp dụng tại đây'),
       findsOneWidget,
     );
     expect(find.text('Tạo sự kiện'), findsOneWidget);

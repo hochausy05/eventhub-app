@@ -1,9 +1,13 @@
+import 'package:eventhub_app/features/payments/polar_gateway.dart';
+import 'package:eventhub_app/features/payments/vnpay_gateway.dart';
+
 import 'dart:async';
 
 import 'package:eventhub_app/app/app.dart';
 import 'package:eventhub_app/features/checkin/checkin_gateway.dart';
 import 'package:eventhub_app/app/router/app_router.dart';
 import 'package:eventhub_app/app/theme/app_theme.dart';
+import 'package:eventhub_app/app/theme/theme_mode.dart';
 import 'package:eventhub_app/features/discovery/presentation/providers/event_providers.dart';
 import 'package:eventhub_app/features/sync/account.dart';
 import 'package:eventhub_app/features/offline/cached_repositories.dart';
@@ -21,14 +25,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-class CloudApp extends StatefulWidget {
+class CloudApp extends ConsumerStatefulWidget {
   const CloudApp({super.key, required this.client});
   final SupabaseClient client;
   @override
-  State<CloudApp> createState() => _CloudAppState();
+  ConsumerState<CloudApp> createState() => _CloudAppState();
 }
 
-class _CloudAppState extends State<CloudApp> {
+class _CloudAppState extends ConsumerState<CloudApp> {
   late final StreamSubscription<AuthState> subscription;
   String? userId;
   Future<CloudAccount>? account;
@@ -73,6 +77,8 @@ class _CloudAppState extends State<CloudApp> {
 
   Widget _screen(Widget child) => MaterialApp(
     theme: AppTheme.light,
+    darkTheme: AppTheme.dark,
+    themeMode: ref.watch(themeModeProvider).value ?? ThemeMode.system,
     debugShowCheckedModeBanner: false,
     title: 'EventHub',
     initialRoute: '/',
@@ -82,7 +88,9 @@ class _CloudAppState extends State<CloudApp> {
   @override
   Widget build(BuildContext context) {
     final client = widget.client;
-    if (account == null) return _screen(SignInPage(client: client));
+    if (account == null) {
+      return _screen(SignInPage(client: client, showThemeControl: true));
+    }
     // Never keep the previous user's navigation stack or Riverpod cache.
     return FutureBuilder<CloudAccount>(
       key: ValueKey(userId),
@@ -129,6 +137,12 @@ class _CloudAppState extends State<CloudApp> {
             pendingEditsProvider.overrideWithValue(
               currentCachedEvents?.pending,
             ),
+            vnPayGatewayProvider.overrideWithValue(CloudVnPayGateway(client)),
+            if (const bool.fromEnvironment(
+              'ENABLE_POLAR_SANDBOX',
+              defaultValue: true,
+            ))
+              polarGatewayProvider.overrideWithValue(CloudPolarGateway(client)),
             recommendationGatewayProvider.overrideWithValue(
               CloudRecommendationGateway(client),
             ),

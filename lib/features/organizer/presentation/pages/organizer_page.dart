@@ -5,7 +5,6 @@ import 'package:eventhub_app/core/widgets/app_empty_state.dart';
 import 'package:eventhub_app/features/discovery/domain/entities/event.dart';
 import 'package:eventhub_app/features/discovery/presentation/utils/discovery_filters.dart';
 import 'package:eventhub_app/features/discovery/presentation/widgets/event_banner.dart';
-import 'package:eventhub_app/features/organizer/domain/services/event_management_service.dart';
 import 'package:eventhub_app/features/organizer/presentation/providers/organizer_providers.dart';
 import 'package:eventhub_app/features/tickets/domain/entities/booking.dart';
 import 'package:eventhub_app/features/tickets/presentation/providers/booking_providers.dart';
@@ -83,7 +82,7 @@ class _DashboardContent extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.x1),
         Text(
-          local ? demoOrganizerName : 'Ban tổ chức EventHub',
+          'Ban tổ chức EventHub',
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: AppSpacing.x2),
@@ -141,7 +140,7 @@ class _DashboardContent extends ConsumerWidget {
                   width: constraints.maxWidth,
                   child: _MetricCard(
                     key: const ValueKey('metric-revenue'),
-                    title: 'Doanh thu mô phỏng',
+                    title: 'Tổng giá trị đơn',
                     value: switch (simulatedRevenue) {
                       null => '—',
                       0 => '0 ₫',
@@ -158,7 +157,7 @@ class _DashboardContent extends ConsumerWidget {
         const SizedBox(height: AppSpacing.x1),
         bookings.when(
           skipLoadingOnRefresh: false,
-          loading: () => const Text('Đang tải thống kê đặt vé mô phỏng…'),
+          loading: () => const Text('Đang tải thống kê đặt vé…'),
           error: (error, stack) => Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: AppSpacing.x2,
@@ -170,8 +169,7 @@ class _DashboardContent extends ConsumerWidget {
               ),
             ],
           ),
-          data: (_) =>
-              const Text('Thống kê phản ánh các lượt đặt vé mô phỏng.'),
+          data: (_) => const Text('Thống kê theo các đơn đã xác nhận.'),
         ),
         const SizedBox(height: AppSpacing.x6),
         Wrap(
@@ -233,7 +231,7 @@ class _DemoModeLabel extends StatelessWidget {
           SizedBox(width: AppSpacing.x1),
           Flexible(
             child: Text(
-              'Chế độ mô phỏng · Không phải phân quyền thật',
+              'Dữ liệu trên thiết bị · Quyền chỉ áp dụng tại đây',
               style: TextStyle(color: AppColors.deepIndigo),
             ),
           ),
@@ -257,7 +255,7 @@ class _MetricCard extends StatelessWidget {
   final bool emphasized;
   @override
   Widget build(BuildContext context) => Card(
-    color: emphasized ? AppColors.softIndigo : null,
+    color: emphasized ? Theme.of(context).colorScheme.primaryContainer : null,
     child: Padding(
       padding: const EdgeInsets.all(AppSpacing.x3),
       child: Column(
@@ -268,7 +266,9 @@ class _MetricCard extends StatelessWidget {
           Text(
             value,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: emphasized ? AppColors.primary : null,
+              color: emphasized
+                  ? Theme.of(context).colorScheme.onPrimaryContainer
+                  : null,
               fontWeight: FontWeight.bold,
             ),
           ),

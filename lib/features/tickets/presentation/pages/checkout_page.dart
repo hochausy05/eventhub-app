@@ -1,3 +1,9 @@
+import 'package:eventhub_app/features/payments/polar_gateway.dart';
+import 'package:eventhub_app/features/payments/polar_pending_page.dart';
+import 'package:eventhub_app/features/payments/polar_status_page.dart';
+import 'package:eventhub_app/features/payments/vnpay_pending_page.dart';
+import 'package:eventhub_app/features/payments/vnpay_gateway.dart';
+import 'package:eventhub_app/features/payments/vnpay_status_page.dart';
 import 'package:uuid/uuid.dart';
 import 'package:eventhub_app/features/discovery/presentation/providers/event_providers.dart';
 import 'package:eventhub_app/core/providers/current_time_provider.dart';
@@ -32,6 +38,8 @@ class CheckoutPage extends ConsumerStatefulWidget {
 class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   // A retry of the same checkout must not create another order.
   final _requests = <int, String>{};
+  final _vnpayRequests = <int, String>{};
+  final _polarRequests = <int, String>{};
   int quantity = 1;
   bool submitting = false;
   String? error;
@@ -75,6 +83,112 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           () => error =
               'Chưa xác nhận được đơn. Kiểm tra Vé của tôi trước khi đặt lại.',
         );
+      }
+    } finally {
+      if (mounted) setState(() => submitting = false);
+    }
+  }
+
+  Future<void> _startVnPay(
+    int selectedQuantity,
+    Event event,
+    TicketType type,
+  ) async {
+    final gateway = ref.read(vnPayGatewayProvider);
+    if (gateway == null || submitting) return;
+    setState(() {
+      submitting = true;
+      error = null;
+    });
+    try {
+      final intent = await gateway.create(
+        eventId: event.id,
+        ticketTypeId: type.id,
+        quantity: selectedQuantity,
+        unitPriceVnd: type.priceVnd,
+        requestId: _vnpayRequests.putIfAbsent(
+          selectedQuantity,
+          () => const Uuid().v4(),
+        ),
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => VnPayStatusPage(intent: intent),
+        ),
+      );
+      try {
+        final current = await gateway.status(intent.id);
+        if (current.status != 'pending') {
+          _vnpayRequests.remove(selectedQuantity);
+        }
+      } catch (_) {
+        // Keep the request id if the status is unknown, so a retry is safe.
+      }
+      if (mounted) {
+        ref.invalidate(eventByIdProvider(event.id));
+      }
+    } on VnPayException catch (e) {
+      if (e.code == 'payment_not_pending' || e.code == 'payment_expired') {
+        _vnpayRequests.remove(selectedQuantity);
+      }
+      if (mounted) setState(() => error = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = 'Chưa tạo được giao dịch VNPay. Hãy thử lại.');
+      }
+    } finally {
+      if (mounted) setState(() => submitting = false);
+    }
+  }
+
+  Future<void> _startPolar(
+    int selectedQuantity,
+    Event event,
+    TicketType type,
+  ) async {
+    final gateway = ref.read(polarGatewayProvider);
+    if (gateway == null || submitting) return;
+    setState(() {
+      submitting = true;
+      error = null;
+    });
+    try {
+      final intent = await gateway.create(
+        eventId: event.id,
+        ticketTypeId: type.id,
+        quantity: selectedQuantity,
+        unitPriceVnd: type.priceVnd,
+        requestId: _polarRequests.putIfAbsent(
+          selectedQuantity,
+          () => const Uuid().v4(),
+        ),
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PolarStatusPage(intent: intent),
+        ),
+      );
+      try {
+        final current = await gateway.status(intent.id);
+        if (current.status != 'pending') {
+          _polarRequests.remove(selectedQuantity);
+        }
+      } catch (_) {
+        // Keep the request id if the status is unknown, so a retry is safe.
+      }
+      if (mounted) {
+        ref.invalidate(eventByIdProvider(event.id));
+      }
+    } on PolarException catch (e) {
+      if (e.code == 'payment_not_pending' || e.code == 'payment_expired') {
+        _polarRequests.remove(selectedQuantity);
+      }
+      if (mounted) setState(() => error = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = 'Chưa tạo được giao dịch Polar. Hãy thử lại.');
       }
     } finally {
       if (mounted) setState(() => submitting = false);
@@ -190,7 +304,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           ),
         ),
         const SizedBox(height: AppSpacing.x4),
-        Text('Đặt vé mô phỏng', style: Theme.of(context).textTheme.titleLarge),
+        Text('Thông tin đặt vé', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: AppSpacing.x2),
         Text(event.title, style: Theme.of(context).textTheme.headlineSmall),
         Text(
@@ -226,7 +340,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           ],
         ),
         Card(
-          color: AppColors.softIndigo,
+          color: Theme.of(context).colorScheme.primaryContainer,
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.x4),
             child: _line(
@@ -236,10 +350,6 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
               bold: true,
             ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.x3),
-        const Text(
-          'Đây là giao dịch mô phỏng. Không phát sinh thanh toán thực tế.',
         ),
         if (error != null) ...[
           const SizedBox(height: AppSpacing.x2),
@@ -255,10 +365,81 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             style: TextStyle(color: AppColors.error),
           ),
         ],
-        const SizedBox(height: AppSpacing.x4),
+        if ((ref.watch(polarGatewayProvider) != null ||
+                ref.watch(vnPayGatewayProvider) != null) &&
+            type.priceVnd > 0) ...[
+          const SizedBox(height: AppSpacing.x4),
+          Text(
+            'Phương thức thanh toán',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: AppSpacing.x1),
+          const Text(
+            'Các cổng đang ở môi trường Sandbox và không thu tiền thật.',
+          ),
+          const SizedBox(height: AppSpacing.x2),
+        ],
+        if (ref.watch(polarGatewayProvider) != null && type.priceVnd > 0) ...[
+          _PaymentMethodCard(
+            title: 'Polar Sandbox',
+            icon: Icons.credit_card,
+            paymentKey: const ValueKey('polar-checkout'),
+            paymentLabel: 'Thanh toán Polar',
+            onPay:
+                submitting ||
+                    remaining == 0 ||
+                    type.priceVnd * selectedQuantity < 20000
+                ? null
+                : () => _startPolar(selectedQuantity, event, type),
+            pendingKey: const ValueKey('polar-pending'),
+            pendingLabel: 'Xem giao dịch Polar đang chờ',
+            onPending: submitting
+                ? null
+                : () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const PolarPendingPage(),
+                      ),
+                    );
+                    if (context.mounted) {
+                      ref.invalidate(eventByIdProvider(event.id));
+                    }
+                  },
+            note: 'Tổng tối thiểu 20.000 đ. Vé được giữ 15 phút; thanh toán sau hạn cần được đối soát.',
+          ),
+          const SizedBox(height: AppSpacing.x2),
+        ],
+        if (ref.watch(vnPayGatewayProvider) != null && type.priceVnd > 0) ...[
+          _PaymentMethodCard(
+            title: 'VNPay Sandbox',
+            icon: Icons.account_balance_wallet_outlined,
+            paymentKey: const ValueKey('vnpay-checkout'),
+            paymentLabel: 'Thanh toán VNPay',
+            onPay: submitting || remaining == 0
+                ? null
+                : () => _startVnPay(selectedQuantity, event, type),
+            pendingKey: const ValueKey('vnpay-pending'),
+            pendingLabel: 'Xem giao dịch VNPay đang chờ',
+            onPending: submitting
+                ? null
+                : () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const VnPayPendingPage(),
+                      ),
+                    );
+                    if (context.mounted) {
+                      ref.invalidate(eventByIdProvider(event.id));
+                    }
+                  },
+            note: 'Vé được tạo sau khi máy chủ nhận và xác nhận kết quả thanh toán.',
+          ),
+          const SizedBox(height: AppSpacing.x3),
+        ],
         AppButton(
           key: const ValueKey('confirm-booking'),
-          label: submitting ? 'Đang lưu...' : 'Xác nhận đặt vé',
+          variant: AppButtonVariant.secondary,
+          label: submitting ? 'Đang lưu...' : 'Xác nhận đặt vé mô phỏng',
           onPressed: submitting || remaining == 0
               ? null
               : () => _confirm(selectedQuantity, event, type),
@@ -266,6 +447,69 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       ],
     );
   }
+}
+
+class _PaymentMethodCard extends StatelessWidget {
+  const _PaymentMethodCard({
+    required this.title,
+    required this.icon,
+    required this.paymentKey,
+    required this.paymentLabel,
+    required this.onPay,
+    required this.pendingKey,
+    required this.pendingLabel,
+    required this.onPending,
+    required this.note,
+  });
+  final String title;
+  final IconData icon;
+  final Key paymentKey;
+  final String paymentLabel;
+  final VoidCallback? onPay;
+  final Key pendingKey;
+  final String pendingLabel;
+  final VoidCallback? onPending;
+  final String note;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.x4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: AppColors.primary),
+              const SizedBox(width: AppSpacing.x2),
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.x3),
+          FilledButton.icon(
+            key: paymentKey,
+            onPressed: onPay,
+            icon: Icon(icon),
+            label: Text(paymentLabel),
+          ),
+          const SizedBox(height: AppSpacing.x1),
+          TextButton.icon(
+            key: pendingKey,
+            onPressed: onPending,
+            icon: const Icon(Icons.pending_actions),
+            label: Text(pendingLabel),
+          ),
+          const SizedBox(height: AppSpacing.x1),
+          Text(note, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      ),
+    ),
+  );
 }
 
 Widget _line(

@@ -48,7 +48,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(selectTicket);
     await tester.pumpAndSettle();
-    expect(find.text('Đặt vé mô phỏng'), findsOneWidget);
+    expect(find.text('Thông tin đặt vé'), findsOneWidget);
     await tester.tap(find.byTooltip('Tăng số lượng'));
     await tester.pumpAndSettle();
     expect(find.text('360.000 ₫'), findsOneWidget);

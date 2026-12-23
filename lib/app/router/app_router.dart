@@ -1,4 +1,4 @@
-import 'package:eventhub_app/core/theme/app_colors.dart';
+import 'package:eventhub_app/app/theme/theme_mode.dart';
 import 'package:eventhub_app/core/widgets/eventhub_brand.dart';
 import 'package:eventhub_app/features/offline/offline_banner.dart';
 import 'package:eventhub_app/features/sync/account.dart';
@@ -144,11 +144,14 @@ class _MainNavigationShell extends ConsumerWidget {
       appBar: AppBar(
         toolbarHeight: 68,
         titleSpacing: 20,
-        backgroundColor: AppColors.surface,
-        shape: const Border(bottom: BorderSide(color: AppColors.border)),
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        shape: Border(
+          bottom: BorderSide(color: Theme.of(context).colorScheme.outline),
+        ),
         title: const EventHubBrand(iconSize: 36, fontSize: 20),
         actionsPadding: const EdgeInsets.only(right: 16),
         actions: [
+          const ThemeModeButton(),
           if (kIsWeb && (account?.isAdmin ?? true))
             if (MediaQuery.sizeOf(context).width >= 600)
               TextButton.icon(
@@ -156,7 +159,7 @@ class _MainNavigationShell extends ConsumerWidget {
                 icon: const Icon(Icons.dashboard_outlined, size: 20),
                 label: const Text('Quản trị'),
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.deepIndigo,
+                  foregroundColor: Theme.of(context).colorScheme.primary,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   minimumSize: const Size(0, 44),
                 ),
@@ -176,7 +179,9 @@ class _MainNavigationShell extends ConsumerWidget {
                   icon: const Icon(Icons.logout_rounded, size: 20),
                   label: const Text('Đăng xuất'),
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.secondaryText,
+                    foregroundColor: Theme.of(context)
+                        .colorScheme
+                        .onSurfaceVariant,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     minimumSize: const Size(0, 44),
                   ),
@@ -187,8 +192,10 @@ class _MainNavigationShell extends ConsumerWidget {
                 tooltip: 'Đăng xuất',
                 onPressed: account.signOut,
                 style: IconButton.styleFrom(
-                  foregroundColor: AppColors.deepIndigo,
-                  backgroundColor: AppColors.softIndigo,
+                  foregroundColor: Theme.of(context).colorScheme.primary,
+                  backgroundColor: Theme.of(context)
+                      .colorScheme
+                      .primaryContainer,
                 ),
                 icon: const Icon(Icons.logout_rounded, size: 21),
               )
@@ -201,7 +208,7 @@ class _MainNavigationShell extends ConsumerWidget {
                 role == DemoRole.attendee
                     ? Icons.person_outline
                     : Icons.business_outlined,
-                color: AppColors.deepIndigo,
+                color: Theme.of(context).colorScheme.primary,
               ),
               onSelected: (selected) {
                 ref.read(demoRoleProvider.notifier).select(selected);
@@ -227,10 +234,12 @@ class _MainNavigationShell extends ConsumerWidget {
         ],
       ),
       bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.border)),
-          boxShadow: [
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          border: Border(
+            top: BorderSide(color: Theme.of(context).colorScheme.outline),
+          ),
+          boxShadow: const [
             BoxShadow(
               color: Color(0x0A0F172A),
               blurRadius: 14,
@@ -245,8 +254,8 @@ class _MainNavigationShell extends ConsumerWidget {
               iconTheme: WidgetStateProperty.resolveWith(
                 (states) => IconThemeData(
                   color: states.contains(WidgetState.selected)
-                      ? AppColors.deepIndigo
-                      : AppColors.secondaryText,
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                   size: 23,
                 ),
               ),

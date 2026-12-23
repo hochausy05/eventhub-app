@@ -1,4 +1,3 @@
-import 'package:eventhub_app/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class AppCategoryChip extends StatelessWidget {
@@ -26,13 +25,21 @@ class AppCategoryChip extends StatelessWidget {
           : Icon(
               icon,
               size: 18,
-              color: selected ? AppColors.deepIndigo : AppColors.secondaryText,
+              color: selected
+                  ? Theme.of(context).colorScheme.onPrimaryContainer
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
       showCheckmark: false,
       labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-        color: selected ? AppColors.deepIndigo : AppColors.secondaryText,
+        color: selected
+            ? Theme.of(context).colorScheme.onPrimaryContainer
+            : Theme.of(context).colorScheme.onSurfaceVariant,
       ),
-      side: BorderSide(color: selected ? AppColors.primary : AppColors.border),
+      side: BorderSide(
+        color: selected
+            ? Theme.of(context).colorScheme.primary
+            : Theme.of(context).colorScheme.outline,
+      ),
     );
   }
 }

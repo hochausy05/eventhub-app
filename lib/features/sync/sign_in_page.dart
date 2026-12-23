@@ -1,9 +1,15 @@
 import 'package:eventhub_app/core/theme/app_colors.dart';
+import 'package:eventhub_app/app/theme/theme_mode.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SignInPage extends StatefulWidget {
-  const SignInPage({super.key, required this.client});
+  const SignInPage({
+    super.key,
+    required this.client,
+    this.showThemeControl = false,
+  });
+  final bool showThemeControl;
   final SupabaseClient client;
 
   @override
@@ -110,6 +116,8 @@ class _SignInPageState extends State<SignInPage> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
+                    const Spacer(),
+                    if (widget.showThemeControl) const ThemeModeButton(),
                   ],
                 ),
                 const SizedBox(height: 38),
@@ -125,7 +133,7 @@ class _SignInPageState extends State<SignInPage> {
                       ? 'Tạo tài khoản người tham dự để đặt vé và theo dõi sự kiện.'
                       : 'Dùng cùng một tài khoản để xem sự kiện và vé trên mọi thiết bị.',
                   style: theme.bodyLarge?.copyWith(
-                    color: AppColors.secondaryText,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 28),
@@ -232,7 +240,7 @@ class _SignInPageState extends State<SignInPage> {
       ),
     );
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: wide
             ? Row(

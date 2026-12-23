@@ -2,6 +2,44 @@
 
 Ghi kết quả theo từng task, mới nhất ở trên. Chỉ đánh dấu hoàn thành khi có kết quả kiểm thử; nêu rõ phần chưa thực hiện và các giới hạn còn lại.
 
+## [VNPAY-PENDING] - 2026-12-23
+
+**Trạng thái:** Đã xử lý giới hạn giao dịch chờ; giao dịch Sandbox thật còn bị VNPay chặn.
+
+### Hoàn thành
+
+- Thêm màn hình xem và xác nhận hủy giao dịch VNPay đang chờ; người dùng chỉ hủy được giao dịch của mình. Cập nhật giao diện web và RPC Supabase.
+- Giải phóng ba giao dịch QA do nhóm kiểm thử tạo trước đó; không hủy giao dịch khác của người dùng.
+
+### Kiểm thử
+
+- 99 kiểm thử Flutter đạt; kiểm tra RPC hủy, quyền, hủy lặp và IPN đến muộn trên PostgreSQL cục bộ và Supabase trong giao dịch tự hoàn tác.
+- Kiểm tra màn hình trên web và hủy đúng một giao dịch QA bằng tài khoản thật; web release và Android debug build thành công.
+
+### Giới hạn và ghi chú
+
+- Mã terminal trong yêu cầu mới khớp cấu hình người dùng cung cấp nhưng VNPay vẫn trả mã 71, tra cứu `S1DYqCu9xM`. Chưa kiểm tra được thanh toán thành công và IPN thật.
+- Máy ảo không phản hồi khi cài lại bản Android; chưa xác nhận thay đổi giao diện trên Android. Giao dịch đã được VNPay xử lý không nên hủy để tránh cần đối soát.
+
+## [VNPAY-SANDBOX] - 2026-12-23
+
+**Trạng thái:** Chưa hoàn tất kiểm thử đầu cuối do VNPay trả thông báo website chưa được phê duyệt.
+
+### Hoàn thành
+
+- Thêm lựa chọn VNPay Sandbox và màn hình theo dõi kết quả trên Flutter; giữ lại luồng đặt vé mô phỏng riêng.
+- Triển khai bảng giao dịch, RPC giữ chỗ và xác nhận, lịch giải phóng chỗ hết hạn, cùng ba Edge Function Sandbox trên Supabase.
+
+### Kiểm thử
+
+- 98 kiểm thử Flutter và 6 bài Node đạt; phân tích mã không báo lỗi. Kiểm tra SQL cục bộ và Supabase với giao dịch tự hoàn tác đạt; thử hai yêu cầu cùng tranh một chỗ đạt.
+- Web và Android máy ảo tạo được giao dịch chờ. Đã xác nhận IPN sai chữ ký bị từ chối và cron giải phóng một giữ chỗ QA.
+
+### Giới hạn và ghi chú
+
+- VNPay trả `Website này chưa được phê duyệt`; chưa kiểm tra được giao dịch thành công và IPN thật. Xem `docs/vnpay-sandbox.md` để liên hệ VNPay và cấu hình.
+- Chỉ dùng Sandbox; thanh toán thật, hoàn tiền, đối soát tự động và bắt buộc thanh toán chưa được triển khai.
+
 ## [AI-OFFLINE-RELEASE] - 2026-12-22
 
 - Thêm gợi ý Gemini phía Supabase có giới hạn lượt dùng; thêm cache Android theo tài khoản và hàng đợi sửa bản nháp với kiểm tra xung đột phiên bản.

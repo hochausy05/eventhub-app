@@ -97,7 +97,7 @@ class AdminCharts extends ConsumerWidget {
                                 alignment: Alignment.centerLeft,
                                 child: Text(
                                   title,
-                                  style: label(14, color: muted),
+                                  style: label(context, 14, color: muted),
                                 ),
                               ),
                             ),
@@ -111,7 +111,11 @@ class AdminCharts extends ConsumerWidget {
                             alignment: Alignment.centerLeft,
                             child: Text(
                               value,
-                              style: label(29, weight: FontWeight.w700),
+                              style: label(
+                                context,
+                                29,
+                                weight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
@@ -174,7 +178,7 @@ class _ComparisonState extends State<_Comparison> {
             Expanded(
               child: Text(
                 'Hiệu suất sự kiện',
-                style: label(17, weight: FontWeight.w700),
+                style: label(context, 17, weight: FontWeight.w700),
               ),
             ),
             const SizedBox(width: 8),
@@ -197,7 +201,10 @@ class _ComparisonState extends State<_Comparison> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(revenue ? 'Doanh thu' : 'Vé đã bán', style: label(13)),
+                    Text(
+                      revenue ? 'Doanh thu' : 'Vé đã bán',
+                      style: label(context, 13),
+                    ),
                     const SizedBox(width: 6),
                     const Icon(Icons.expand_more_rounded, size: 17),
                   ],
@@ -211,7 +218,7 @@ class _ComparisonState extends State<_Comparison> {
           alignment: Alignment.centerLeft,
           child: Text(
             'Theo ngày tổ chức${revenue ? " · Triệu đồng" : ""}${rows.length < widget.rows.length ? " · 8 sự kiện cuối lịch" : ""}',
-            style: label(12, color: muted, weight: FontWeight.w400),
+            style: label(context, 12, color: muted, weight: FontWeight.w400),
           ),
         ),
         const SizedBox(height: 21),
@@ -236,7 +243,7 @@ class _ComparisonState extends State<_Comparison> {
                                 fit: BoxFit.scaleDown,
                                 child: Text(
                                   '${(i * step).round()}',
-                                  style: label(11, color: muted),
+                                  style: label(context, 11, color: muted),
                                 ),
                               ),
                             ),
@@ -301,7 +308,11 @@ class _ComparisonState extends State<_Comparison> {
                                         fit: BoxFit.scaleDown,
                                         child: Text(
                                           day(rows[i].event.startsAt),
-                                          style: label(11, color: muted),
+                                          style: label(
+                                            context,
+                                            11,
+                                            color: muted,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -355,7 +366,10 @@ class _Donut extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Vé theo thành phố', style: label(17, weight: FontWeight.w700)),
+          Text(
+            'Vé theo thành phố',
+            style: label(context, 17, weight: FontWeight.w700),
+          ),
           const SizedBox(height: 13),
           Center(
             child: SizedBox.square(
@@ -369,9 +383,9 @@ class _Donut extends StatelessWidget {
                   children: [
                     Text(
                       '${data.sold}',
-                      style: label(25, weight: FontWeight.bold),
+                      style: label(context, 25, weight: FontWeight.bold),
                     ),
-                    Text('Vé đã bán', style: label(12, color: muted)),
+                    Text('Vé đã bán', style: label(context, 12, color: muted)),
                   ],
                 ),
               ),
@@ -389,20 +403,20 @@ class _Donut extends StatelessWidget {
                   Expanded(
                     child: Text(
                       sales[i].key,
-                      style: label(13),
+                      style: label(context, 13),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   Text(
                     '${sales[i].value}',
-                    style: label(13, weight: FontWeight.w700),
+                    style: label(context, 13, weight: FontWeight.w700),
                   ),
                   SizedBox(
                     width: 55,
                     child: Text(
                       '${(sales[i].value / data.sold * 100).toStringAsFixed(1).replaceAll(".", ",")}%',
                       textAlign: TextAlign.right,
-                      style: label(12, color: muted),
+                      style: label(context, 12, color: muted),
                     ),
                   ),
                 ],

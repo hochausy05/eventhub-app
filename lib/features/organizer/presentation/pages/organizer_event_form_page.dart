@@ -527,9 +527,9 @@ class _EventEditorState extends ConsumerState<EventEditor> {
 class _DemoNotice extends StatelessWidget {
   const _DemoNotice();
   @override
-  Widget build(BuildContext context) => const Card(
-    color: AppColors.softIndigo,
-    child: Padding(
+  Widget build(BuildContext context) => Card(
+    color: Theme.of(context).colorScheme.primaryContainer,
+    child: const Padding(
       padding: EdgeInsets.all(AppSpacing.x3),
       child: Text(
         'Dữ liệu được lưu trên thiết bị trong chế độ demo; chưa có duyệt sự kiện hoặc đồng bộ máy chủ.',

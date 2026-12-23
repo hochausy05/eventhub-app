@@ -1,3 +1,5 @@
+import 'package:eventhub_app/features/tickets/domain/entities/ticket.dart';
+
 import 'dart:convert';
 
 import 'package:eventhub_app/app/app.dart';
@@ -326,6 +328,60 @@ void main() {
       await tester.tap(find.byType(FilledButton));
       await tester.pumpAndSettle();
       expect(find.text('Mật khẩu nhập lại không khớp.'), findsOneWidget);
+    },
+  );
+  test(
+    'wallet classifies payment from linked Polar and VNPay bookings',
+    () async {
+      Map<String, Object?> entry(String id, Object? booking) => {
+        'id': id,
+        'booking_id': 'order-$id',
+        'event_id': source.id,
+        'ticket_type_id': type.id,
+        'qr_payload': 'qr-$id',
+        'created_at': '2026-12-01T00:00:00Z',
+        'eh_bookings': booking,
+      };
+      final rows = [
+        entry('polar', {
+          'eh_polar_payments': [
+            {'status': 'paid'},
+          ],
+          'eh_vnpay_payments': [],
+        }),
+        entry('vnpay', {
+          'eh_polar_payments': [],
+          'eh_vnpay_payments': [
+            {'status': 'paid'},
+          ],
+        }),
+        entry('simulated', {'eh_polar_payments': [], 'eh_vnpay_payments': []}),
+        entry('unconfirmed', {
+          'eh_polar_payments': [
+            {'status': 'pending'},
+          ],
+          'eh_vnpay_payments': [],
+        }),
+        entry('unknown', null),
+      ];
+      final repo = CloudBookings(
+        _client((request) {
+          expect(
+            request.url.queryParameters['select'],
+            contains('eh_polar_payments(status)'),
+          );
+          return _response(rows);
+        }),
+      );
+      final result = {
+        for (final ticket in await repo.getMyTickets())
+          ticket.id: ticket.payment,
+      };
+      expect(result['polar'], TicketPayment.paid);
+      expect(result['vnpay'], TicketPayment.paid);
+      expect(result['simulated'], TicketPayment.simulated);
+      expect(result['unconfirmed'], TicketPayment.unknown);
+      expect(result['unknown'], TicketPayment.unknown);
     },
   );
 }

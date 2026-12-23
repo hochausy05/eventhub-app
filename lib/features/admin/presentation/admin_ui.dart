@@ -13,13 +13,18 @@ const amber = Color(0xffffa44d);
 const soft = Color(0xfff7f8fc);
 
 TextStyle label(
+  BuildContext context,
   double size, {
-  Color color = ink,
+  Color? color,
   FontWeight weight = FontWeight.w500,
 }) => TextStyle(
   fontSize: size,
   height: 1.35,
-  color: color,
+  color: color == null || color == ink
+      ? Theme.of(context).colorScheme.onSurface
+      : color == muted
+      ? Theme.of(context).colorScheme.onSurfaceVariant
+      : color,
   fontWeight: weight,
   letterSpacing: size >= 18 ? -.55 : 0,
 );
@@ -55,9 +60,9 @@ class Panel extends StatelessWidget {
     width: double.infinity,
     padding: padding,
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: line),
+      border: Border.all(color: Theme.of(context).colorScheme.outline),
       boxShadow: const [
         BoxShadow(
           color: Color(0x03122454),
@@ -110,13 +115,13 @@ class AdminSearch extends StatelessWidget {
   Widget build(BuildContext context) => TextField(
     controller: controller,
     onChanged: onChanged,
-    style: label(14),
+    style: label(context, 14),
     decoration: InputDecoration(
       hintText: hint,
-      hintStyle: label(14, color: muted, weight: FontWeight.w400),
+      hintStyle: label(context, 14, color: muted, weight: FontWeight.w400),
       prefixIcon: const Icon(Icons.search_rounded, size: 21, color: muted),
       isDense: true,
-      fillColor: Colors.white,
+      fillColor: Theme.of(context).colorScheme.surface,
       contentPadding: const EdgeInsets.symmetric(vertical: 13),
       suffixIcon: controller.text.isEmpty
           ? null
@@ -150,7 +155,7 @@ class NoResults extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: label(15, color: muted),
+            style: label(context, 15, color: muted),
           ),
           if (action != null)
             TextButton(onPressed: onTap, child: Text(action!)),

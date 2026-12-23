@@ -29,10 +29,10 @@ class AppEventCard extends StatelessWidget {
 
     return Card(
       clipBehavior: Clip.antiAlias,
-      color: AppColors.surface,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: borderRadius,
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: Theme.of(context).colorScheme.outline),
       ),
       child: InkWell(
         onTap: onTap,
@@ -55,13 +55,15 @@ class AppEventCard extends StatelessWidget {
                           vertical: AppSpacing.x1,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.softIndigo,
+                          color: Theme.of(context).colorScheme.primaryContainer,
                           borderRadius: BorderRadius.circular(AppRadii.button),
                         ),
                         child: Text(
                           category,
                           style: textTheme.labelSmall?.copyWith(
-                            color: AppColors.deepIndigo,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onPrimaryContainer,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -88,7 +90,7 @@ class AppEventCard extends StatelessWidget {
                     Text(
                       priceLabel,
                       style: textTheme.titleMedium?.copyWith(
-                        color: AppColors.primary,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                   ],
@@ -113,7 +115,7 @@ class _EventArtwork extends StatelessWidget {
       width: 92,
       height: 120,
       decoration: BoxDecoration(
-        color: AppColors.softIndigo,
+        color: Theme.of(context).colorScheme.primaryContainer,
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       alignment: Alignment.center,
@@ -150,7 +152,11 @@ class _EventMeta extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 16, color: AppColors.secondaryText),
+        Icon(
+          icon,
+          size: 16,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
         const SizedBox(width: AppSpacing.x1),
         Expanded(
           child: Text(

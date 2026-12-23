@@ -149,6 +149,7 @@ Map<String, dynamic> _ticketToCache(Ticket t) => {
   'event_id': t.eventId,
   'ticket_type_id': t.ticketTypeId,
   'qr_payload': t.qrPayload,
+  'payment': t.payment.name,
   'created_at': t.createdAt.toUtc().toIso8601String(),
 };
 Ticket _ticketFromCache(dynamic value) {
@@ -160,6 +161,11 @@ Ticket _ticketFromCache(dynamic value) {
     ticketTypeId: row['ticket_type_id'],
     qrPayload: row['qr_payload'],
     createdAt: DateTime.parse(row['created_at']).toLocal(),
+    payment:
+        TicketPayment.values
+            .where((item) => item.name == row['payment'])
+            .firstOrNull ??
+        TicketPayment.unknown,
   );
 }
 

@@ -1,3 +1,7 @@
+import 'package:eventhub_app/features/payments/polar_gateway.dart';
+import 'package:eventhub_app/features/payments/polar_pending_page.dart';
+import 'package:eventhub_app/features/payments/vnpay_gateway.dart';
+import 'package:eventhub_app/features/payments/vnpay_pending_page.dart';
 import 'package:eventhub_app/core/theme/app_colors.dart';
 import 'package:eventhub_app/features/checkin/checkin_gateway.dart';
 import 'package:eventhub_app/core/theme/app_spacing.dart';
@@ -17,50 +21,78 @@ class MyTicketsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Start status and ticket reads together, including offline fallback.
     ref.watch(checkInRecordsProvider);
-    return SafeArea(
-      child: ref
-          .watch(myTicketsProvider)
-          .when(
-            skipLoadingOnRefresh: false,
-            loading: () => const Center(
-              child: CircularProgressIndicator(semanticsLabel: 'Đang tải vé'),
+    final wallet = ref
+        .watch(myTicketsProvider)
+        .when(
+          skipLoadingOnRefresh: false,
+          loading: () => const Center(
+            child: CircularProgressIndicator(semanticsLabel: 'Đang tải vé'),
+          ),
+          error: (_, _) => _WalletState(
+            message: AppEmptyState(
+              icon: Icons.error_outline,
+              title: 'Chưa tải được vé',
+              description: 'Không đọc được dữ liệu vé.',
+              actionLabel: 'Thử lại',
+              onAction: () => ref.invalidate(myTicketsProvider),
             ),
-            error: (_, _) => _WalletState(
-              message: AppEmptyState(
-                icon: Icons.error_outline,
-                title: 'Chưa tải được vé',
-                description: 'Không đọc được dữ liệu vé.',
-                actionLabel: 'Thử lại',
-                onAction: () => ref.invalidate(myTicketsProvider),
+          ),
+          data: (tickets) => tickets.isEmpty
+              ? _WalletState(
+                  message: AppEmptyState(
+                    icon: Icons.confirmation_num_outlined,
+                    title: 'Bạn chưa có vé',
+                    description: 'Vé bạn đã đặt sẽ xuất hiện tại đây.',
+                    actionLabel: 'Khám phá sự kiện',
+                    onAction: () => context.go('/discovery'),
+                  ),
+                )
+              : ListView(
+                  padding: const EdgeInsets.all(AppSpacing.x4),
+                  children: [
+                    Text(
+                      'Vé của tôi',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: AppSpacing.x1),
+                    const Text('Xem và quản lý các vé của bạn.'),
+                    const SizedBox(height: AppSpacing.x3),
+                    ...tickets.map((ticket) => _TicketListCard(ticket: ticket)),
+                  ],
+                ),
+        );
+    return SafeArea(
+      child: Column(
+        children: [
+          if (ref.watch(polarGatewayProvider) != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const PolarPendingPage(),
+                  ),
+                ),
+                icon: const Icon(Icons.pending_actions),
+                label: const Text('Giao dịch Polar đang chờ'),
               ),
             ),
-            data: (tickets) => tickets.isEmpty
-                ? _WalletState(
-                    message: AppEmptyState(
-                      icon: Icons.confirmation_num_outlined,
-                      title: 'Bạn chưa có vé',
-                      description:
-                          'Vé mô phỏng bạn xác nhận sẽ xuất hiện tại đây.',
-                      actionLabel: 'Khám phá sự kiện',
-                      onAction: () => context.go('/discovery'),
-                    ),
-                  )
-                : ListView(
-                    padding: const EdgeInsets.all(AppSpacing.x4),
-                    children: [
-                      Text(
-                        'Vé của tôi',
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: AppSpacing.x1),
-                      const Text('Vé mô phỏng đã xác nhận.'),
-                      const SizedBox(height: AppSpacing.x3),
-                      ...tickets.map(
-                        (ticket) => _TicketListCard(ticket: ticket),
-                      ),
-                    ],
+          if (ref.watch(vnPayGatewayProvider) != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const VnPayPendingPage(),
                   ),
-          ),
+                ),
+                icon: const Icon(Icons.pending_actions),
+                label: const Text('Giao dịch VNPay đang chờ'),
+              ),
+            ),
+          Expanded(child: wallet),
+        ],
+      ),
     );
   }
 }
@@ -128,7 +160,9 @@ class _TicketListCard extends ConsumerWidget {
                       ),
                     Text(type?.name ?? 'Loại vé không xác định'),
                     Text(
-                      checked ? 'Đã check-in · Vé mô phỏng' : 'Vé mô phỏng',
+                      checked
+                          ? 'Đã check-in · ${ticketPaymentLabel(ticket.payment)}'
+                          : ticketPaymentLabel(ticket.payment),
                       style: TextStyle(color: AppColors.primary),
                     ),
                   ],

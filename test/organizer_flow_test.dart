@@ -133,7 +133,7 @@ void main() {
       await tester.tap(find.text('Ban tổ chức · Demo'));
       await tester.pumpAndSettle();
       expect(
-        find.text('Chế độ mô phỏng · Không phải phân quyền thật'),
+        find.text('Dữ liệu trên thiết bị · Quyền chỉ áp dụng tại đây'),
         findsOneWidget,
       );
 

@@ -171,4 +171,72 @@ abstract final class AppTheme {
       dividerColor: AppColors.border,
     );
   }
+
+  static ThemeData get dark {
+    const scheme = ColorScheme.dark(
+      primary: Color(0xffc2bbff),
+      onPrimary: Color(0xff29216a),
+      primaryContainer: Color(0xff403981),
+      onPrimaryContainer: Color(0xffe6e1ff),
+      secondary: Color(0xffcbbcff),
+      onSecondary: Color(0xff33205d),
+      surface: Color(0xff1c2030),
+      onSurface: Color(0xffedf0fb),
+      onSurfaceVariant: Color(0xffbdc5d8),
+      outline: Color(0xff41495d),
+      error: Color(0xffffb4ab),
+      onError: Color(0xff690005),
+    );
+    final base = ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+      brightness: Brightness.dark,
+    );
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadii.field),
+      borderSide: BorderSide(color: scheme.outline),
+    );
+    return base.copyWith(
+      scaffoldBackgroundColor: const Color(0xff111522),
+      appBarTheme: AppBarTheme(
+        backgroundColor: const Color(0xff1c2030),
+        foregroundColor: scheme.onSurface,
+        surfaceTintColor: Colors.transparent,
+      ),
+      cardTheme: CardThemeData(
+        color: scheme.surface,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.card),
+          side: BorderSide(color: scheme.outline),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: const Color(0xff252a3b),
+        border: border,
+        enabledBorder: border,
+        focusedBorder: border.copyWith(
+          borderSide: BorderSide(color: scheme.primary, width: 1.5),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: scheme.surface,
+        selectedColor: scheme.primaryContainer,
+        side: BorderSide(color: scheme.outline),
+        shape: const StadiumBorder(),
+        labelStyle: TextStyle(color: scheme.onSurfaceVariant),
+        secondaryLabelStyle: TextStyle(color: scheme.onPrimaryContainer),
+      ),
+      navigationBarTheme: const NavigationBarThemeData(
+        height: 76,
+        backgroundColor: Color(0xff1c2030),
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: Color(0xff403981),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      ),
+      dividerColor: scheme.outline,
+    );
+  }
 }

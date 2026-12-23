@@ -45,3 +45,15 @@ Checkboxes reflect **verified implementation**, not intentions. Execute one assi
 - [ ] Thử toàn bộ đồng bộ bản nháp và bản release trên thiết bị Android thật; thử iOS và offline web.
 
 Chi tiết và giới hạn: `docs/offline-ai-release.md`.
+
+## VNPay Sandbox (23/12/2026)
+
+- [x] Giao diện tạo giao dịch và theo dõi trạng thái VNPay Sandbox trên web/Android.
+- [x] Giữ chỗ tạm, xác minh IPN, chống xử lý lặp và giải phóng giữ chỗ hết hạn; đã triển khai Supabase và kiểm thử độc lập.
+- [ ] Giao dịch VNPay Sandbox thành công và IPN thật đầu cuối: cổng đang báo website chưa được phê duyệt; cần VNPay xác minh.
+- [ ] Chính sách bắt buộc thanh toán, đối soát/hoàn tiền và sử dụng thực tế: không thuộc bản Sandbox này.
+
+Chi tiết: `docs/vnpay-sandbox.md`.
+
+- [x] Cho phép người mua xem và hủy giao dịch VNPay đang chờ; đã kiểm thử RPC trên Supabase và giao diện web.
+- [ ] Kiểm thử bản Android có nút quản lý giao dịch chờ trên thiết bị và giao dịch thành công với IPN thật.

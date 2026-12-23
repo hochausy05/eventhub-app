@@ -125,9 +125,7 @@ class _CheckInPageState extends ConsumerState<CheckInPage> {
                 child: ListView(
                   padding: const EdgeInsets.all(20),
                   children: [
-                    const Text(
-                      'Chọn sự kiện, sau đó quét mã QR vé. Kết quả được lưu trên máy chủ; đây là check-in cho vé mô phỏng.',
-                    ),
+                    const Text('Chọn sự kiện, sau đó quét mã QR vé.'),
                     const SizedBox(height: 18),
                     DropdownButtonFormField<String>(
                       key: ValueKey('checkin-event-${published.length}'),
