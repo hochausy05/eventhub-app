@@ -114,7 +114,12 @@ class _CheckInPageState extends ConsumerState<CheckInPage> {
           ),
           data: (items) {
             final published = items
-                .where((event) => event.status == EventStatus.published)
+                .where(
+                  (event) =>
+                      event.status == EventStatus.published ||
+                      event.status == EventStatus.stopped ||
+                      event.status == EventStatus.hidden,
+                )
                 .toList();
             final selected = published.any((event) => event.id == _eventId)
                 ? _eventId

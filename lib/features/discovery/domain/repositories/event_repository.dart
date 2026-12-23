@@ -11,3 +11,8 @@ abstract interface class EventRepository {
 
   Future<void> updateEvent(Event event);
 }
+
+/// A confirmed administrative transition, never queued for offline replay.
+abstract interface class EventLifecycleRepository {
+  Future<void> changeLifecycle(Event original, EventStatus status);
+}

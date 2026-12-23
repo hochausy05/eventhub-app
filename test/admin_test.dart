@@ -138,6 +138,59 @@ void main() {
     },
   );
 
+  testWidgets(
+    'admin confirms stop, hide and restore without deleting the event',
+    (tester) async {
+      await launch(tester, path: '/admin/events');
+      final event = sampleEvents.last;
+      final repo = LocalEventRepository(SharedPreferencesAsync());
+      await tester.enterText(
+        find.byType(TextField).first,
+        'da nang photography',
+      );
+      await tester.pumpAndSettle();
+      // Search by title so the event is the only row.
+      await tester.enterText(find.byType(TextField).first, 'dao pho');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Thao tác với ${event.title}'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dừng bán vé'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hủy'));
+      await tester.pumpAndSettle();
+      expect(
+        (await repo.getEventById(event.id))!.status,
+        EventStatus.published,
+      );
+      await tester.tap(find.byTooltip('Thao tác với ${event.title}'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dừng bán vé'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Dừng bán vé'));
+      await tester.pumpAndSettle();
+      expect((await repo.getEventById(event.id))!.status, EventStatus.stopped);
+      expect(find.text('Dừng bán vé'), findsWidgets);
+      await tester.tap(find.byTooltip('Thao tác với ${event.title}'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xóa khỏi danh sách'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Ẩn sự kiện'));
+      await tester.pumpAndSettle();
+      expect((await repo.getEventById(event.id))!.status, EventStatus.hidden);
+      expect(
+        (await repo.getPublishedEvents()).any((item) => item.id == event.id),
+        isFalse,
+      );
+      await tester.tap(find.byTooltip('Thao tác với ${event.title}'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Khôi phục hiển thị'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Khôi phục hiển thị'));
+      await tester.pumpAndSettle();
+      expect((await repo.getEventById(event.id))!.status, EventStatus.stopped);
+    },
+  );
+
   testWidgets('saving an incomplete form returns to the missing title', (
     tester,
   ) async {
@@ -235,7 +288,7 @@ void main() {
     await launch(tester, path: '/admin/orders');
     await tester.tap(find.text(event.title));
     await tester.pumpAndSettle();
-    expect(find.text('Chi tiết đơn mô phỏng'), findsOneWidget);
+    expect(find.text('Chi tiết đơn đặt vé'), findsOneWidget);
     expect(find.text(order.id), findsOneWidget);
     expect(find.textContaining('360.000 ₫'), findsWidgets);
   });

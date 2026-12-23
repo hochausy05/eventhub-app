@@ -7,7 +7,8 @@ import 'package:eventhub_app/features/discovery/domain/entities/ticket_type.dart
 import 'package:eventhub_app/features/discovery/domain/repositories/event_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class LocalEventRepository implements EventRepository {
+class LocalEventRepository
+    implements EventRepository, EventLifecycleRepository {
   LocalEventRepository(this.preferences, {List<Event>? seedEvents})
     : _seedEvents = List.unmodifiable(seedEvents ?? sampleEvents);
 
@@ -58,7 +59,9 @@ class LocalEventRepository implements EventRepository {
   @override
   Future<List<Event>> getPublishedEvents() async => List.unmodifiable(
     (await _effectiveEvents()).where(
-      (event) => event.status == EventStatus.published,
+      (event) =>
+          (event.status == EventStatus.published ||
+          event.status == EventStatus.stopped),
     ),
   );
 
@@ -68,6 +71,15 @@ class LocalEventRepository implements EventRepository {
       if (event.id == id) return event;
     }
     return null;
+  }
+
+  @override
+  Future<void> changeLifecycle(Event original, EventStatus status) async {
+    final current = await getEventById(original.id);
+    if (current == null || current.status != original.status) {
+      throw StateError('Event status changed. Refresh and try again.');
+    }
+    await updateEvent(current.withStatus(status));
   }
 
   @override

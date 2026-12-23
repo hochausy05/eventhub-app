@@ -161,7 +161,9 @@ class _DiscoveryPageState extends ConsumerState<DiscoveryPage> {
                 dateTimeLabel: formatEventDateTime(event.startsAt),
                 locationLabel: '${event.venueName}, ${event.city}',
                 priceLabel: _startingPrice(event),
-                categoryLabel: event.category.label,
+                categoryLabel: event.status == EventStatus.stopped
+                    ? '${event.category.label} · Dừng bán vé'
+                    : event.category.label,
                 image: event.bannerAssetPath == null
                     ? null
                     : AssetImage(event.bannerAssetPath!),

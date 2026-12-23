@@ -232,6 +232,10 @@ class _EventTicketOptions extends ConsumerWidget {
     final closedReason = switch (event.status) {
       EventStatus.draft => 'Sự kiện chưa được công bố.',
       EventStatus.cancelled => 'Sự kiện đã hủy.',
+      EventStatus.stopped when !event.endsAt.isAfter(now) =>
+        'Sự kiện đã kết thúc.',
+      EventStatus.stopped => 'Sự kiện đã dừng bán vé.',
+      EventStatus.hidden => 'Sự kiện không còn hiển thị và đã dừng bán vé.',
       EventStatus.published when !event.endsAt.isAfter(now) =>
         'Sự kiện đã kết thúc.',
       EventStatus.published when !event.startsAt.isAfter(now) =>

@@ -2,6 +2,22 @@
 
 Ghi kết quả theo từng task, mới nhất ở trên. Chỉ đánh dấu hoàn thành khi có kết quả kiểm thử; nêu rõ phần chưa thực hiện và các giới hạn còn lại.
 
+## [EVENT-LIFECYCLE-PROFILE] - 2026-12-24
+
+**Trạng thái:** Đã triển khai migration và kiểm thử trên sự kiện QA.
+
+### Hoàn thành
+
+- Admin có thể dừng bán, ẩn, khôi phục và mở bán lại sau khi xác nhận; vẫn lưu vé, đơn hàng và số liệu. Sự kiện kết thúc được thể hiện theo thời gian.
+- Bổ sung hồ sơ cá nhân; sửa phạm vi provider để phiên đăng nhập sử dụng dữ liệu Supabase thay vì dữ liệu mẫu.
+- Xây dựng web release và APK release đã ký; ghi video web, Android, QR dùng camera ảo và thanh toán Polar Sandbox.
+
+### Kiểm thử và giới hạn
+
+- Migration kiểm thử trên PostgreSQL riêng và Supabase bằng giao dịch tự hoàn tác; thao tác trạng thái thực hiện trên sự kiện QA và đã khôi phục. Giữ nguyên cơ chế eh_sync toàn cục.
+- Flutter analyze đạt; 16 kiểm thử chọn lọc và kiểm thử gateway hồ sơ đạt. Lần chạy đầy đủ trước các sửa đổi cuối đạt 116 kiểm thử.
+- Android kiểm thử trên máy ảo bằng bản debug cài song song; chưa kiểm thử camera vật lý. Lưu hồ sơ được kiểm thử bằng gateway giả lập, chưa kiểm tra lưu trực tiếp trên Supabase.
+- Thanh toán Polar Sandbox thành công với hai vé QA. Theo yêu cầu, tạm dừng kiểm thử và xử lý VNPay; trạng thái cuối đã quan sát là đang chờ xác nhận.
 ## [VNPAY-PENDING] - 2026-12-23
 
 **Trạng thái:** Đã xử lý giới hạn giao dịch chờ; giao dịch Sandbox thật còn bị VNPay chặn.

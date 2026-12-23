@@ -15,7 +15,7 @@ enum EventCategory {
   final String label;
 }
 
-enum EventStatus { draft, published, cancelled }
+enum EventStatus { draft, published, stopped, hidden, cancelled }
 
 class Event {
   Event({
@@ -55,6 +55,26 @@ class Event {
       throw ArgumentError('Each ticket type must belong to this event.');
     }
   }
+
+  Event withStatus(EventStatus value) => Event(
+    id: id,
+    syncVersion: syncVersion,
+    organizerId: organizerId,
+    organizerName: organizerName,
+    title: title,
+    summary: summary,
+    description: description,
+    category: category,
+    venueName: venueName,
+    address: address,
+    city: city,
+    startsAt: startsAt,
+    endsAt: endsAt,
+    bannerAssetPath: bannerAssetPath,
+    isFeatured: isFeatured,
+    status: value,
+    ticketTypes: ticketTypes,
+  );
 
   /// Server revision for conflict detection; absent on legacy/local data.
   final int? syncVersion;

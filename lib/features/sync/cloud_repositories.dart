@@ -27,7 +27,7 @@ Future<List<T>> _rows<T>(
   }
 }
 
-class CloudEvents implements EventRepository {
+class CloudEvents implements EventRepository, EventLifecycleRepository {
   CloudEvents(this.client);
   final SupabaseClient client;
 
@@ -39,12 +39,37 @@ class CloudEvents implements EventRepository {
 
   @override
   Future<List<Event>> getPublishedEvents() =>
-      _rows(_events.eq('status', 'published'), decodeEvent);
+      _rows(_events.inFilter('status', ['published', 'stopped']), decodeEvent);
 
   @override
   Future<Event?> getEventById(String id) async {
     final event = await _events.eq('id', id).maybeSingle();
     return event == null ? null : decodeEvent(event);
+  }
+
+  @override
+  Future<void> changeLifecycle(Event original, EventStatus status) async {
+    try {
+      await client.rpc(
+        'eh_change_event_lifecycle',
+        params: {
+          'p_event': original.id,
+          'p_status': status.name,
+          'p_expected_version': original.syncVersion,
+        },
+      );
+    } on PostgrestException catch (error) {
+      if (error.message == 'event_conflict') {
+        throw const EventConflictException();
+      }
+      throw EventManagementException(switch (error.message) {
+        'not_allowed' => 'Bạn không có quyền thay đổi trạng thái sự kiện.',
+        'event_started' => 'Không thể mở bán khi sự kiện đã bắt đầu.',
+        'invalid_transition' =>
+          'Trạng thái đã thay đổi. Hãy tải lại và thử lại.',
+        _ => 'Chưa thay đổi được trạng thái. Kiểm tra kết nối và thử lại.',
+      });
+    }
   }
 
   @override

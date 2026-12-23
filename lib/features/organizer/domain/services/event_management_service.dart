@@ -73,7 +73,7 @@ class EventManagementService {
     if (capacity <= 0) {
       throw EventManagementException('Sức chứa phải lớn hơn 0.');
     }
-    if (status == EventStatus.cancelled) {
+    if (status != EventStatus.draft && status != EventStatus.published) {
       throw EventManagementException(
         'Sự kiện mới chỉ có thể ở trạng thái nháp hoặc đã xuất bản.',
       );
@@ -120,6 +120,12 @@ class EventManagementService {
         edited.id != original.id) {
       throw EventManagementException(
         'Bạn chỉ có thể chỉnh sửa sự kiện của mình.',
+      );
+    }
+    if (original.status == EventStatus.stopped ||
+        original.status == EventStatus.hidden) {
+      throw EventManagementException(
+        'Hãy khôi phục trạng thái sự kiện trước khi chỉnh sửa.',
       );
     }
     _validateText(

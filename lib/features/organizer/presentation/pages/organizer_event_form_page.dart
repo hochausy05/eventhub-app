@@ -81,9 +81,9 @@ class _EventEditorState extends ConsumerState<EventEditor> {
         event?.startsAt ?? DateTime(start.year, start.month, start.day, 9);
     _endsAt = event?.endsAt ?? _startsAt.add(const Duration(hours: 3));
     _category = event?.category ?? EventCategory.technology;
-    _status = event?.status == EventStatus.cancelled
-        ? EventStatus.draft
-        : event?.status ?? EventStatus.draft;
+    _status = event?.status == EventStatus.published
+        ? EventStatus.published
+        : EventStatus.draft;
     _bannerPath = event?.bannerAssetPath ?? _imageChoices.first.bannerAssetPath;
     _controllers = {
       'title': TextEditingController(text: event?.title ?? ''),

@@ -1,4 +1,5 @@
 import 'package:eventhub_app/app/theme/theme_mode.dart';
+import 'package:eventhub_app/features/profile/profile_page.dart';
 import 'package:eventhub_app/core/widgets/eventhub_brand.dart';
 import 'package:eventhub_app/features/offline/offline_banner.dart';
 import 'package:eventhub_app/features/sync/account.dart';
@@ -80,6 +81,7 @@ GoRouter createRouter({CloudAccount? account}) => GoRouter(
       builder: (context, state) =>
           EventDetailsPage(eventId: state.pathParameters['eventId']!),
     ),
+    GoRoute(path: '/profile', builder: (context, state) => const ProfilePage()),
     GoRoute(
       path: '/check-in',
       builder: (context, state) => const CheckInPage(),
@@ -152,6 +154,12 @@ class _MainNavigationShell extends ConsumerWidget {
         actionsPadding: const EdgeInsets.only(right: 16),
         actions: [
           const ThemeModeButton(),
+          if (account != null)
+            IconButton(
+              tooltip: 'Hồ sơ cá nhân',
+              onPressed: () => context.push('/profile'),
+              icon: const Icon(Icons.person_outline),
+            ),
           if (kIsWeb && (account?.isAdmin ?? true))
             if (MediaQuery.sizeOf(context).width >= 600)
               TextButton.icon(

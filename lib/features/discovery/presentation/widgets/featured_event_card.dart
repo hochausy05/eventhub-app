@@ -70,7 +70,9 @@ class FeaturedEventCard extends StatelessWidget {
                         vertical: AppSpacing.x1,
                       ),
                       child: Text(
-                        event.category.label,
+                        event.status == EventStatus.stopped
+                            ? '${event.category.label} · Dừng bán vé'
+                            : event.category.label,
                         style: textTheme.labelMedium?.copyWith(
                           color: AppColors.deepIndigo,
                           fontWeight: FontWeight.w700,

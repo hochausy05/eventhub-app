@@ -31,5 +31,5 @@ Future<void> main() async {
     publishableKey: key,
     authOptions: const FlutterAuthClientOptions(detectSessionInUri: false),
   );
-  runApp(ProviderScope(child: CloudApp(client: supabase.client)));
+  runApp(CloudApp(client: supabase.client));
 }

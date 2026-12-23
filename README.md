@@ -147,3 +147,5 @@ specs/                   # Đặc tả, kế hoạch và các bước kiểm tra
 ## Chưa triển khai
 
 Chưa có thanh toán thật hoặc quy trình kiểm soát vào cửa cho sự kiện thật. Gemini hỗ trợ gợi ý sự kiện khi dịch vụ được cấu hình. Lộ trình demo nằm trong [`docs/demo_scope.md`](docs/demo_scope.md).
+
+Quản lý dừng bán, ẩn và khôi phục sự kiện cùng hồ sơ cá nhân: xem [hướng dẫn](docs/event-lifecycle.md).

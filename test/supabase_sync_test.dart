@@ -1,3 +1,4 @@
+import 'package:eventhub_app/features/discovery/domain/entities/event.dart';
 import 'package:eventhub_app/features/tickets/domain/entities/ticket.dart';
 
 import 'dart:convert';
@@ -105,10 +106,21 @@ void main() {
         request.url.queryParameters['select'],
         '*,ticket_types:eh_ticket_types(*)',
       );
-      expect(request.url.queryParameters['status'], 'eq.published');
-      return _response([row]);
+      expect(
+        request.url.queryParameters['status'],
+        'in.("published","stopped")',
+      );
+      return _response([
+        row,
+        {...row, 'status': 'stopped'},
+      ]);
     });
-    final event = (await CloudEvents(client).getPublishedEvents()).single;
+    final events = await CloudEvents(client).getPublishedEvents();
+    expect(events.map((event) => event.status), [
+      EventStatus.published,
+      EventStatus.stopped,
+    ]);
+    final event = events.first;
     expect(event.title, source.title);
     expect(event.startsAt.isAtSameMomentAs(source.startsAt), isTrue);
     final hosted = event.ticketTypes.first;
@@ -384,4 +396,5 @@ void main() {
       expect(result['unknown'], TicketPayment.unknown);
     },
   );
+
 }

@@ -207,7 +207,7 @@ Future<void> _orderDetails(
 ) => showDialog<void>(
   context: context,
   builder: (context) => AlertDialog(
-    title: const Text('Chi tiết đơn mô phỏng'),
+    title: const Text('Chi tiết đơn đặt vé'),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,

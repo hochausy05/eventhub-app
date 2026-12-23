@@ -1,4 +1,5 @@
 import 'package:eventhub_app/features/admin/domain/admin_report.dart';
+import 'package:eventhub_app/core/providers/current_time_provider.dart';
 import 'package:eventhub_app/features/admin/domain/listing_action.dart';
 import 'package:eventhub_app/features/admin/presentation/admin_actions.dart';
 import 'package:eventhub_app/features/admin/presentation/admin_ui.dart';
@@ -251,7 +252,9 @@ class _EventRow extends ConsumerWidget {
         icon: const Icon(Icons.more_horiz_rounded, color: muted),
         itemBuilder: (_) => [
           const PopupMenuItem(value: 'view', child: Text('Xem chi tiết')),
-          const PopupMenuItem(value: 'edit', child: Text('Chỉnh sửa')),
+          if (event.status != EventStatus.stopped &&
+              event.status != EventStatus.hidden)
+            const PopupMenuItem(value: 'edit', child: Text('Chỉnh sửa')),
           if (row.upcoming)
             PopupMenuItem(
               value: 'feature',
@@ -261,6 +264,26 @@ class _EventRow extends ConsumerWidget {
             const PopupMenuItem(value: 'hide', child: Text('Chuyển về nháp')),
           if (event.status == EventStatus.draft)
             const PopupMenuItem(value: 'publish', child: Text('Xuất bản')),
+          if (event.status == EventStatus.published &&
+              event.startsAt.isAfter(ref.watch(currentTimeProvider)()))
+            const PopupMenuItem(value: 'stopSales', child: Text('Dừng bán vé')),
+          if (event.status == EventStatus.stopped &&
+              event.startsAt.isAfter(ref.watch(currentTimeProvider)()))
+            const PopupMenuItem(
+              value: 'resumeSales',
+              child: Text('Mở bán lại'),
+            ),
+          if (event.status == EventStatus.published ||
+              event.status == EventStatus.stopped)
+            const PopupMenuItem(
+              value: 'archive',
+              child: Text('Xóa khỏi danh sách'),
+            ),
+          if (event.status == EventStatus.hidden)
+            const PopupMenuItem(
+              value: 'restore',
+              child: Text('Khôi phục hiển thị'),
+            ),
         ],
         onSelected: (action) async {
           switch (action) {
@@ -268,6 +291,28 @@ class _EventRow extends ConsumerWidget {
               context.push('/events/${event.id}');
             case 'edit':
               await editEvent(context, ref, event);
+            case 'stopSales':
+            case 'restore':
+              await changeEventLifecycle(
+                context,
+                ref,
+                event,
+                EventStatus.stopped,
+              );
+            case 'resumeSales':
+              await changeEventLifecycle(
+                context,
+                ref,
+                event,
+                EventStatus.published,
+              );
+            case 'archive':
+              await changeEventLifecycle(
+                context,
+                ref,
+                event,
+                EventStatus.hidden,
+              );
             default:
               await changeListing(
                 context,
@@ -305,7 +350,11 @@ class _EventRow extends ConsumerWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => editEvent(context, ref, event),
+        onTap:
+            event.status == EventStatus.stopped ||
+                event.status == EventStatus.hidden
+            ? null
+            : () => editEvent(context, ref, event),
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: compact ? 14 : 20,
@@ -384,6 +433,7 @@ class _Status extends StatelessWidget {
       SaleStatus.open => const Color(0xff07835e),
       SaleStatus.started => brand,
       SaleStatus.draft => const Color(0xffa5630b),
+      SaleStatus.stopped => const Color(0xffa5630b),
       SaleStatus.cancelled => Colors.red.shade700,
       _ => muted,
     };

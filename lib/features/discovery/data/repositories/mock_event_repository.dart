@@ -2,7 +2,7 @@ import 'package:eventhub_app/features/discovery/data/mock/sample_events.dart';
 import 'package:eventhub_app/features/discovery/domain/entities/event.dart';
 import 'package:eventhub_app/features/discovery/domain/repositories/event_repository.dart';
 
-class MockEventRepository implements EventRepository {
+class MockEventRepository implements EventRepository, EventLifecycleRepository {
   MockEventRepository({List<Event>? seedEvents})
     : _events = List.of(seedEvents ?? sampleEvents);
 
@@ -13,7 +13,11 @@ class MockEventRepository implements EventRepository {
 
   @override
   Future<List<Event>> getPublishedEvents() async => List.unmodifiable(
-    _events.where((event) => event.status == EventStatus.published),
+    _events.where(
+      (event) =>
+          (event.status == EventStatus.published ||
+          event.status == EventStatus.stopped),
+    ),
   );
 
   @override
@@ -22,6 +26,15 @@ class MockEventRepository implements EventRepository {
       if (event.id == id) return event;
     }
     return null;
+  }
+
+  @override
+  Future<void> changeLifecycle(Event original, EventStatus status) async {
+    final current = await getEventById(original.id);
+    if (current == null || current.status != original.status) {
+      throw StateError('Event status changed. Refresh and try again.');
+    }
+    await updateEvent(current.withStatus(status));
   }
 
   @override

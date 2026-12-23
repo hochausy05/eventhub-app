@@ -100,7 +100,7 @@ class _VnPayStatusPageState extends ConsumerState<VnPayStatusPage>
       'paid' => (
         Icons.check_circle_outline,
         'Thanh toán Sandbox thành công',
-        'Máy chủ đã xác nhận và tạo vé mô phỏng. Bạn có thể xem vé trong ví.',
+        'Máy chủ đã xác nhận thanh toán và tạo vé. Bạn có thể xem vé trong ví.',
       ),
       'failed' => (
         Icons.cancel_outlined,

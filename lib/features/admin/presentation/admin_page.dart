@@ -177,7 +177,7 @@ class _Header extends ConsumerWidget {
           child: Text(
             ref.watch(accountProvider) == null
                 ? 'Dữ liệu mô phỏng trên trình duyệt này'
-                : 'Supabase · Đặt vé mô phỏng',
+                : 'Supabase · Dữ liệu đơn và vé',
             style: label(context, 13, color: muted, weight: FontWeight.w400),
           ),
         ),
@@ -343,6 +343,15 @@ class _Sidebar extends ConsumerWidget {
                           ),
                         ),
                       ),
+                    ),
+                  if (account != null)
+                    TextButton.icon(
+                      onPressed: () {
+                        if (drawer) Scaffold.of(context).closeDrawer();
+                        context.push('/profile');
+                      },
+                      icon: const Icon(Icons.person_outline),
+                      label: const Text('Hồ sơ cá nhân'),
                     ),
                   if (account?.isAdmin == true)
                     TextButton.icon(

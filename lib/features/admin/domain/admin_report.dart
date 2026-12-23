@@ -4,6 +4,8 @@ import 'package:eventhub_app/features/tickets/domain/entities/booking.dart';
 enum SaleStatus {
   open('Đang mở bán'),
   draft('Bản nháp'),
+  stopped('Dừng bán vé'),
+  hidden('Đã ẩn'),
   started('Đang diễn ra'),
   finished('Đã kết thúc'),
   cancelled('Đã hủy'),
@@ -28,6 +30,10 @@ class EventSales {
     status = switch (event.status) {
       EventStatus.draft => SaleStatus.draft,
       EventStatus.cancelled => SaleStatus.cancelled,
+      EventStatus.hidden => SaleStatus.hidden,
+      EventStatus.stopped when !event.endsAt.isAfter(now) =>
+        SaleStatus.finished,
+      EventStatus.stopped => SaleStatus.stopped,
       _ when !event.endsAt.isAfter(now) => SaleStatus.finished,
       _ when !event.startsAt.isAfter(now) => SaleStatus.started,
       _ when sold >= capacity => SaleStatus.soldOut,

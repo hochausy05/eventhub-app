@@ -26,7 +26,7 @@ List<Event> _decodeEvents(dynamic rows) => (rows as List)
     .map((row) => decodeEvent(Map<String, dynamic>.from(row as Map)))
     .toList(growable: false);
 
-class CachedEvents implements EventRepository {
+class CachedEvents implements EventRepository, EventLifecycleRepository {
   CachedEvents(this.remote, this.cache) : pending = PendingEdits(cache, remote);
   final EventRepository remote;
   final UserCache cache;
@@ -100,6 +100,18 @@ class CachedEvents implements EventRepository {
       }
       rethrow;
     }
+  }
+
+  @override
+  Future<void> changeLifecycle(Event original, EventStatus status) async {
+    final source = remote;
+    if (source is! EventLifecycleRepository) {
+      throw StateError('Lifecycle unavailable');
+    }
+    await (source as EventLifecycleRepository).changeLifecycle(
+      original,
+      status,
+    );
   }
 
   @override

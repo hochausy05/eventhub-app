@@ -373,6 +373,8 @@ class _StatusPill extends StatelessWidget {
       EventStatus.draft => ('Bản nháp', AppColors.warning),
       EventStatus.published => ('Đã xuất bản', AppColors.success),
       EventStatus.cancelled => ('Đã hủy', AppColors.error),
+      EventStatus.stopped => ('Dừng bán vé', AppColors.warning),
+      EventStatus.hidden => ('Đã ẩn', AppColors.secondaryText),
     };
     return Container(
       padding: const EdgeInsets.symmetric(

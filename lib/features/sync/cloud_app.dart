@@ -1,4 +1,5 @@
 import 'package:eventhub_app/features/payments/polar_gateway.dart';
+import 'package:eventhub_app/features/profile/profile_gateway.dart';
 import 'package:eventhub_app/features/payments/vnpay_gateway.dart';
 
 import 'dart:async';
@@ -25,14 +26,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-class CloudApp extends ConsumerStatefulWidget {
+class CloudApp extends StatefulWidget {
   const CloudApp({super.key, required this.client});
   final SupabaseClient client;
   @override
-  ConsumerState<CloudApp> createState() => _CloudAppState();
+  State<CloudApp> createState() => _CloudAppState();
 }
 
-class _CloudAppState extends ConsumerState<CloudApp> {
+class _CloudAppState extends State<CloudApp> {
   late final StreamSubscription<AuthState> subscription;
   String? userId;
   Future<CloudAccount>? account;
@@ -75,14 +76,22 @@ class _CloudAppState extends ConsumerState<CloudApp> {
     super.dispose();
   }
 
-  Widget _screen(Widget child) => MaterialApp(
-    theme: AppTheme.light,
-    darkTheme: AppTheme.dark,
-    themeMode: ref.watch(themeModeProvider).value ?? ThemeMode.system,
-    debugShowCheckedModeBanner: false,
-    title: 'EventHub',
-    initialRoute: '/',
-    home: child,
+  // Keep authentication and the signed-in session in independent root scopes.
+  // A nested ProviderScope would let derived providers read local demo data
+  // from the parent container instead of the session's cloud overrides.
+  Widget _screen(Widget child) => ProviderScope(
+    key: const ValueKey('auth-scope'),
+    child: Consumer(
+      builder: (context, ref, _) => MaterialApp(
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: ref.watch(themeModeProvider).value ?? ThemeMode.system,
+        debugShowCheckedModeBanner: false,
+        title: 'EventHub',
+        initialRoute: '/',
+        home: child,
+      ),
+    ),
   );
 
   @override
@@ -131,8 +140,12 @@ class _CloudAppState extends ConsumerState<CloudApp> {
         final cloudBookings = CloudBookings(client);
         final cloudCheckIn = CloudCheckInGateway(client);
         return ProviderScope(
+          key: ValueKey('session-${identity.id}'),
           overrides: [
             accountProvider.overrideWithValue(identity),
+            profileGatewayProvider.overrideWithValue(
+              CloudProfileGateway(client),
+            ),
             offlineCacheProvider.overrideWithValue(currentCache),
             pendingEditsProvider.overrideWithValue(
               currentCachedEvents?.pending,
